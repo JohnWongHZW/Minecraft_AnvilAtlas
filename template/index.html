@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#242424">
+  <title>世界实景</title>
+  <link rel="icon" href="assets/pixel-logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="lobby" hidden>
+    <div class="fallback-card panel">
+      <h2 id="fallbackTitle">世界实景已暂停</h2>
+      <p class="dialog-msg">点击下方按钮重新进入世界，或刷新页面后重试。</p>
+      <div class="row-buttons">
+        <button class="brand mc-button primary" data-action="tour">进入世界实景</button>
+        <button class="mc-button icon" data-action="mute" title="切换声音" aria-label="切换声音"><i data-i="volume"></i></button>
+      </div>
+    </div>
+  </div>
+  <section id="game" hidden aria-label="世界实景">
+    <canvas id="view" tabindex="0" aria-label="世界画面，可拖动转向"></canvas>
+    <div id="danger"></div><div id="underwater"></div><div id="mist"></div>
+    <button class="mini" data-action="map" title="打开世界地图 M">
+      <canvas id="minimap" width="256" height="154"></canvas>
+      <span><img src="gui/filled_map.png" alt=""><b id="miniPlace">世界地图</b><kbd>M</kbd></span>
+    </button>
+    <button id="switchMode" class="mc-button" data-action="switchMode" hidden>切换到竞速模式</button>
+    <div class="game-tools">
+      <button class="time-button" data-action="time" aria-label="调整世界时间"><img src="gui/clock_00.png" alt=""><span id="timeValue">15:30</span></button>
+      <button class="mc-button icon" data-action="pause" aria-label="暂停"><i data-i="pause"></i></button>
+    </div>
+    <div id="raceWarning" role="alert" aria-atomic="true" hidden></div><div id="area"></div><div id="cross"></div><div id="doorHint" hidden></div>
+    <div id="boundary">前面的区域，以后再来探索吧</div><div id="waypoint"></div>
+    <div class="flightbar"><span id="flightMode"></span><span id="coordinates"></span></div>
+    <div id="flightHint">WASD 移动　·　F 步行 / 飞行　·　E 开关门</div>
+    <nav class="hotbar" aria-label="物品快捷栏">
+      <button data-action="map" title="世界地图（M）" aria-label="世界地图 M"><img src="gui/filled_map.png" alt=""><kbd>M</kbd><span>世界地图</span></button>
+      <button data-action="camera" title="切换视角（V）" aria-label="切换视角 V"><img src="gui/spyglass.png" alt=""><kbd>V</kbd><span>切换视角</span></button>
+      <button data-action="locomotion" title="切换步行 / 飞行（F）" aria-label="切换步行或飞行 F"><img src="gui/elytra.png" alt=""><kbd>F</kbd><span id="locomotionLabel">步行 / 飞行</span></button>
+      <button data-action="interact" title="开关门（E）" aria-label="开关门 E"><img src="gui/oak_door.png" alt=""><kbd>E</kbd><span>开关门</span></button>
+      <button data-action="boost" title="烟花加速（Shift）" aria-label="烟花加速 Shift"><img src="gui/firework_rocket.png" alt=""><span>烟花加速</span></button>
+      <button data-action="time" title="世界时间" aria-label="世界时间"><img src="gui/clock_00.png" alt=""><span>世界时间</span></button>
+      <button data-action="help" title="操作指南" aria-label="操作指南"><img src="gui/book.png" alt=""><span>操作指南</span></button>
+      <button data-action="settings" title="游戏设置" aria-label="游戏设置"><img src="gui/comparator.png" alt=""><span>游戏设置</span></button>
+      <button data-action="pause" title="暂停（Esc）" aria-label="暂停 Esc"><img src="gui/barrier.png" alt=""><span>暂停</span></button>
+    </nav>
+    <output id="perfHud" hidden></output>
+    <div id="raceHud" hidden>
+      <div><small>飞行用时</small><strong id="timer">00:00.00</strong></div>
+      <div><small>检查点</small><b id="gateCount"></b></div>
+      <div><small>积分 / 烟花</small><b id="score"></b></div>
+      <div class="race-track"><div id="raceProgress"></div></div>
+    </div>
+    <button id="skip" class="textbtn" hidden data-action="skip">跳过入场 <kbd>Space</kbd></button>
+    <div id="touch">
+      <div id="stick" aria-label="移动摇杆"><b></b></div>
+      <div id="touchkeys"><button data-key="Space">升</button><button data-key="KeyC">降</button><button data-key="ShiftLeft">速</button></div>
+    </div>
+  </section>
+
+  <div id="backdrop" hidden>
+    <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <div class="panel-heading"><div><div id="panelCode"></div><h2 id="panelTitle"></h2></div><button class="mc-button icon" data-action="close" title="关闭" aria-label="关闭"><i data-i="close"></i></button></div>
+      <div id="panelContent"></div>
+    </section>
+  </div>
+  <div id="loader" hidden role="status"><img src="assets/club.png" alt=""><strong id="loadingText">正在载入世界</strong><div class="load-track"><b></b></div></div>
+  <div id="toast" role="status"></div>
+  <div id="rotate"><i data-i="rotate"></i><h2>请旋转设备</h2><p>横屏浏览世界实景</p><button class="textbtn" data-action="orient">开启横屏</button></div>
+  <script src="boot.js"></script>
+</body>
+</html>

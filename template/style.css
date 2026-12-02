@@ -1,0 +1,337 @@
+@font-face {
+  font-family: Pixel;
+  src: url("assets/pixel.woff") format("woff");
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --type: Pixel, "Microsoft YaHei", system-ui, sans-serif;
+  --ink-shadow: 2px 2px 0 #292929;
+  --text: #fafafa;
+  --muted: #c6c6c6;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; min-height: 100%; background: #242424 }
+body, input, button, select { font-family: var(--type); font-size: 16px }
+body { color: var(--text); line-height: 1.5 }
+h1, h2, h3, p { margin: 0 }
+button, a, input, select { -webkit-tap-highlight-color: transparent }
+button { color: inherit; appearance: none; border: 0; border-radius: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation }
+button:disabled { cursor: default }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, label:focus-within.filepick { outline: 2px solid white; outline-offset: 2px }
+i { display: inline-grid; place-items: center; font-style: normal }
+i svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: miter; stroke-linecap: square }
+img[src^="gui/"], .pixel { image-rendering: pixelated }
+.mc-button, .primary, .secondary, .option, .textbtn, .route, .time-presets button, .setting-row select, #touchkeys button {
+  border: 6px solid transparent;
+  border-image: url("gui/button.png") 3 fill / 6px stretch;
+  image-rendering: pixelated;
+  color: #fff;
+  text-shadow: var(--ink-shadow);
+  line-height: 1.25;
+  box-sizing: border-box;
+}
+:is(.mc-button,.primary,.secondary,.textbtn,.route,.time-presets button,.option,#touchkeys button):is(:hover,:focus-visible):not(:disabled), .option:focus-within {
+  border-image-source: url("gui/button_highlighted.png");
+  color: #ffffc0;
+}
+:is(.mc-button,.primary,.secondary,.textbtn,.route,#touchkeys button):active:not(:disabled) { translate: 0 1px }
+:is(.mc-button,.primary,.secondary,.textbtn,.route):disabled {
+  border-image-source: url("gui/button_disabled.png");
+  color: #aaa;
+  text-shadow: 2px 2px #333;
+}
+.icon,.square { display: inline-grid; place-items: center; width: 40px; height: 38px; flex: none }
+kbd { display: inline-block; background: #393939; border: 1px solid #858585; box-shadow: 0 1px 0 #161616; color: #fff; padding: 0 4px; font: 12px/1.4 Consolas, monospace; text-shadow: none }
+
+#lobby { position: relative; isolation: isolate; display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; background: #7398a6 }
+.scene-image,.panorama-shade { position: absolute; inset: 0; z-index: -1 }
+.scene-image { background: #86a8b2 url("assets/lakeside.webp") center 49% / cover no-repeat }
+.panorama-shade { background: linear-gradient(0deg,#09111bcc,transparent 27%,transparent 77%,#19232a51),radial-gradient(ellipse at 50% 42%,#23313d17 18%,transparent 56%) }
+.mast,footer { margin: 0; padding: 20px clamp(18px,3vw,52px); display: flex; align-items: center; gap: 16px }
+.mast { justify-content: space-between }
+.brand { display: flex; align-items: center; gap: 10px; color: white; font-size: 17px; text-shadow: var(--ink-shadow) }
+.brand img { width: 42px; height: 42px; flex: none; object-fit: contain; image-rendering: auto; filter: drop-shadow(2px 3px #0006) }
+.utilities { display: flex; gap: 4px }
+.lobby-main { display: flex; flex-flow: column; justify-content: center; align-items: center; gap: clamp(26px,7.3vh,94px); padding: 8px 16px 24px }
+.title-lockup { text-align: center; filter: drop-shadow(0 3px 2px #15211e70) }
+.title-lockup h1 { line-height: 1 }
+.title-lockup h1 img { display: block; width: min(620px,73vw); height: auto; image-rendering: pixelated }
+.title-lockup p { color: #fff; font-size: clamp(14px,1.4vw,20px); letter-spacing: .09em; text-shadow: 2px 2px 0 #282825,0 0 5px #293d37; margin-top: 8px }
+.menu { width: min(438px,100%); display: grid; gap: 8px; justify-items: stretch }
+.mode-card { width: 100%; display: flex; align-items: center; gap: 14px; height: 68px; padding: 1px 13px 1px 6px; text-align: left }
+.item-slot { width: 46px; height: 46px; display: grid; place-items: center; flex: none; background: url("gui/slot.png") center / 100% 100%; image-rendering: pixelated }
+.item-slot img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(2px 2px #3e3e3e77) }
+.mode-copy { display: flex; flex-flow: column; gap: 4px }
+.mode-copy strong { font-size: 22px; font-weight: normal; line-height: 1 }
+.mode-copy small { font-size: 13px; color: #e8e8e8; line-height: 1.3 }
+.menu-arrow { margin-left: auto; opacity: .9 }
+.menu-arrow svg { width: 17px; height: 17px }
+.menu-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 1px }
+.menu-pair button { display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; font-size: 17px }
+.menu-pair img { width: 23px; height: 23px }
+.menu-help { justify-self: center; margin-top: 4px; padding: 3px 10px; font-size: 14px; color: #fff; background: #101416a8; text-shadow: var(--ink-shadow) }
+.menu-help:hover { color: #ffffa2 }
+.menu-help kbd { margin-right: 2px }
+footer { align-self: end; min-height: 64px; text-shadow: var(--ink-shadow); font-size: 14px }
+footer a { display: flex; align-items: center; gap: 5px; text-decoration: none; color: inherit }
+footer a:hover { text-decoration: underline }
+footer a svg { width: 12px; height: 12px }
+.foot-stats { color: #d4d4cc; padding-left: 16px; border-left: 2px solid #bdbdbd73 }
+.scene-nav { display: flex; align-items: center; gap: 10px; margin-left: auto; text-align: center }
+.scene-nav .square { width: 30px; height: 30px }
+.scene-nav i svg { width: 14px; height: 14px }
+.scene-nav>span { min-width: 58px }
+.scene-nav b,.scene-nav small { display: block; line-height: 1.25; font-weight: normal }
+.scene-nav small { font: 11px/1.5 Consolas,monospace; color: #d2d5d3; letter-spacing: 1px }
+
+#game,#loader,#backdrop,#rotate { position: fixed; inset: 0 }
+#game { touch-action: none; user-select: none; -webkit-user-select: none; background: #9cbed5; color: white; text-shadow: var(--ink-shadow) }
+#view { display: block; width: 100%; height: 100%; outline: none; cursor: grab }
+#view:active { cursor: grabbing }
+#mist,#danger,#underwater { position: absolute; inset: 0; pointer-events: none; opacity: 0 }
+#mist { background: linear-gradient(#f6fdff,#eef5fa 55%,#dbe4e8) }
+#danger { box-shadow: inset 0 0 13vw #d51f24dc; transition: opacity .18s }
+#underwater { background: radial-gradient(circle at 50% 45%, rgba(28,84,136,.32), rgba(14,48,88,.58)); transition: opacity .16s }
+#doorHint { position: absolute; top: calc(50% + 22px); left: 50%; transform: translateX(-50%); padding: 2px 9px; background: #141414cc; border: 1px solid #6b6b6b; color: #f6f8e2; font-size: 13px; pointer-events: none; white-space: nowrap; text-shadow: var(--ink-shadow) }
+.mini { position: absolute; top: max(14px,env(safe-area-inset-top)); left: max(14px,env(safe-area-inset-left)); width: clamp(142px,15vw,240px); border: 3px solid #1c1813; padding: 3px; background: #beaa84; box-shadow: inset 2px 2px #dfcd9e,inset -2px -2px #76674d,2px 3px #0005; color: #302b22 }
+.mini canvas { display: block; width: 100%; border: 1px solid #776c52; image-rendering: pixelated }
+.mini>span { display: flex; align-items: center; gap: 4px; padding: 3px 2px 0; font-size: 13px; text-shadow: none }
+.mini b { font-weight: normal; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+.mini img { width: 18px; height: 18px; flex: none }
+.mini kbd { margin-left: auto; font-size: 10px }
+.game-tools { position: absolute; top: max(14px,env(safe-area-inset-top)); right: max(14px,env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px }
+.time-button { display: flex; align-items: center; gap: 6px; background: #171717ab; padding: 5px 8px; height: 34px; font-size: 15px; text-shadow: var(--ink-shadow) }
+.time-button:hover { background: #181818dd }
+.time-button img { width: 22px; height: 22px }
+.game-tools .icon { width: 35px; height: 34px }
+.flightbar,#perfHud { position: absolute; pointer-events: none; padding: 3px 6px; background: #1616169e; font-size: 13px; line-height: 1.55 }
+.flightbar { bottom: max(14px,env(safe-area-inset-bottom)); left: 14px; display: flex; flex-flow: column; align-items: flex-start }
+#coordinates,#perfHud { font: 12px/1.4 Consolas,monospace; color: #e7e7e7 }
+#perfHud { right: 14px; top: 56px }
+#flightHint { position: absolute; bottom: 59px; left: 50%; transform: translateX(-50%); max-width: 90%; color: #fff; background: #15151599; padding: 1px 7px; font-size: 13px; text-align: center; text-shadow: var(--ink-shadow); pointer-events: none }
+.hotbar { --slot: clamp(32px,3.5vw,44px); position: absolute; bottom: max(8px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(9,var(--slot)); width: calc(var(--slot)*9.1); padding: 0 calc(var(--slot)*.05); height: calc(var(--slot)*1.1); background: url("gui/hotbar.png") center / 100% 100% no-repeat; image-rendering: pixelated }
+.hotbar button { display: grid; place-content: center; position: relative; min-width: 0; height: 100%; color: white }
+.hotbar button:disabled img { opacity: .35 }
+.hotbar button img { width: calc(var(--slot)*.76); height: calc(var(--slot)*.76); image-rendering: pixelated; filter: drop-shadow(1px 2px #2228) }
+.hotbar button :is(span,kbd) { pointer-events: none }
+.hotbar button kbd { border: 0; padding: 0; background: none; box-shadow: none; text-shadow: 1px 1px 0 #070707; position: absolute; bottom: 2px; right: 3px; font: bold 10px/1.3 Consolas,monospace }
+.hotbar button>span { display: none; position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); white-space: nowrap; color: #fff; padding: 2px 7px; background: #150d20f2; border: 2px solid #352650; font-size: 13px }
+.hotbar button:is(:hover,:focus-visible):not(:disabled)::before { content: ""; position: absolute; inset: -1px -3px; background: url("gui/hotbar_selection.png") center / 100% 100%; image-rendering: pixelated; pointer-events: none }
+.hotbar button:is(:hover,:focus-visible):not(:disabled)>span { display: block }
+#game:has(.hotbar button:hover) #flightHint { visibility: hidden }
+#area { position: absolute; top: 19%; left: 50%; transform: translateX(-50%); font-size: clamp(23px,2.5vw,38px); line-height: 1.3; text-shadow: 3px 3px 0 #262626a6; pointer-events: none; white-space: nowrap; opacity: 0 }
+#area.arrived { animation: arrive 3.2s ease both }
+@keyframes arrive { 0% { opacity: 0 } 14%,72% { opacity: 1 } 100% { opacity: 0 } }
+#cross { position: absolute; top: 50%; left: 50%; width: 19px; height: 19px; transform: translate(-50%,-50%); background: url("gui/crosshair.png") center / contain no-repeat; image-rendering: pixelated; mix-blend-mode: difference; pointer-events: none }
+#boundary,#waypoint { position: absolute; pointer-events: none; text-align: center }
+#boundary { display: none; top: 22%; left: 50%; transform: translateX(-50%); background: #4b1618bb; color: #ffe1d7; padding: 5px 12px; font-size: 16px; white-space: nowrap }
+#waypoint { transform: translate(-50%,-50%); padding: 2px 7px; background: #27162ee3; color: #ffc7ef; border: 1px solid #d88bb4; white-space: nowrap; font-size: 13px }
+#raceHud { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 18px; padding: 4px 7px 13px; background: #14141491; text-align: center }
+#raceHud small { display: block; font-size: 12px; color: #ddd }
+#raceHud b,#raceHud strong { color: #fff; font-size: 17px; font-weight: normal; font-variant-numeric: tabular-nums }
+#raceHud b { color: #ffda8a }
+.race-track { position: absolute; bottom: 2px; left: 1px; right: 1px; height: 8px; background: url("gui/pink_background.png") center/100% 100%; image-rendering: pixelated }
+#raceProgress { width: 0; height: 100%; background: url("gui/pink_progress.png") left center/100% 100%; image-rendering: pixelated }
+#skip { position: absolute; bottom: 68px; right: 12px }
+#touch { display: none; position: absolute; inset: 0; pointer-events: none }
+#stick,#touchkeys { position: absolute; bottom: 57px; pointer-events: auto }
+#stick { left: 18px; border: 3px solid #151515a8; width: 78px; height: 78px; display: grid; place-items: center; background: #31313182; box-shadow: inset 2px 2px #e5e5e570,inset -2px -2px #1118 }
+#stick b { width: 28px; height: 28px; background: #c5c5c5ae; border: 2px solid #555 }
+#touchkeys { right: 12px; display: flex; gap: 3px }
+#touchkeys button { width: 36px; height: 36px; opacity: .91 }
+
+#backdrop { z-index: 15; display: grid; place-items: center; padding: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); background: #080910aa }
+.panel { width: min(520px,100%); max-height: 91dvh; display: flex; flex-direction: column; border: 9px solid transparent; border-image: url("gui/background.png") 6 fill / 9px stretch; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 #0007); min-height: 0 }
+.panel.wide { width: min(1110px,100%) }
+.panel-heading { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 8px 10px 12px; border-bottom: 2px solid #191919; box-shadow: 0 1px #505050 }
+.panel-heading h2 { font-size: 24px; line-height: 1.35; font-weight: normal; color: #fff; text-shadow: var(--ink-shadow) }
+#panelCode { display: none }
+.panel-heading .icon { width: 32px; height: 32px }
+#panelContent { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #999 #1c1c1c; padding: 13px 12px; color: #ededed; font-size: 15px }
+.primary,.secondary,.textbtn,.option { display: inline-flex; justify-content: center; align-items: center; min-height: 36px; padding: 1px 8px; text-align: center; font-size: 15px }
+.primary { color: #ffffa7 }
+.widebtn { width: 100%; margin-top: 7px }
+.row-buttons,.time-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px }
+.row-buttons>* { flex: 1 1 auto }
+.time-panel .panel { width: min(365px,95vw) }
+#backdrop.time-panel { place-items: start end; padding-top: 57px; background: transparent }
+.time-presets { margin: 9px 0 }
+.time-presets button { flex: 1 1 auto; min-height: 32px; padding: 0 5px; font-size: 14px }
+.dialog-msg,.fine,.audio-source,.map-details p { line-height: 1.65 }
+.dialog-msg { color: #ddd; margin-bottom: 10px }
+.fine { font-size: 12px; color: #bfbfbf; margin-top: 8px }
+.audio-source { margin-top: 16px; color: #ffdfa3 }
+.setting-row,.statrow,.help-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 41px; padding: 6px 0; border-bottom: 1px solid #484848 }
+.setting-row span:first-child { flex: 1 1 auto }
+.statrow b,.setting-row output { color: #fff6b4; text-align: right; font-weight: normal; font-variant-numeric: tabular-nums }
+.setting-row output { font-size: 14px; min-width: 58px }
+.setting-row input[type=range] { appearance: none; width: 41%; height: 21px; padding: 0; border: 0; border-radius: 0; background: url("gui/slider.png") center/100% 100%; cursor: pointer; image-rendering: pixelated }
+.setting-row input[type=range]::-webkit-slider-thumb { appearance: none; width: 11px; height: 21px; background: url("gui/slider_handle.png") center/100% 100%; image-rendering: pixelated }
+.setting-row input[type=range]::-moz-range-thumb { border: 0; border-radius: 0; width: 11px; height: 21px; background: url("gui/slider_handle.png") center/100% 100% }
+.setting-row input[type=checkbox] { appearance: none; width: 22px; height: 22px; margin: 0; background: url("gui/checkbox.png") center/contain; image-rendering: pixelated; cursor: pointer }
+.setting-row input[type=checkbox]:checked { background-image: url("gui/checkbox_selected.png") }
+.setting-row select { min-height: 32px; padding: 0 4px; font-size: 14px; background: #555; cursor: pointer }
+.setting-row option { background: #383838; color: #fff }
+.filepick { position: relative; max-width: 64%; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; font-size: 13px }
+.filepick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
+.help-row kbd { margin: 0 1px; white-space: nowrap }
+.route { display: flex; align-items: center; width: 100%; margin: 5px 0; gap: 12px; padding: 3px 8px; text-align: left }
+.route-index { display: grid; place-items: center; flex: none; align-self: center; width: 33px; height: 33px; background: url("gui/slot.png") center/100% 100%; color: #ffdb78; text-shadow: 1px 2px #4a3f23; font-size: 16px }
+.route strong,.route small { display: block; font-weight: normal }
+.route strong { margin-bottom: 3px; font-size: 18px }
+.route small { font-size: 13px; color: #ebebeb; line-height: 1.35 }
+.route>i { margin-left: auto }
+.map-layout { display: grid; grid-template-columns: minmax(0,1.75fr) minmax(230px,1fr); gap: 15px; align-items: start }
+.map-stage { position: relative; background: #d3cfbd; border: 2px solid #181818; line-height: 0; width: 100%; align-self: start }
+.map-stage>img { width: 100%; height: auto; image-rendering: auto }
+.map-search { width: 100%; color: white; background: #141414; border: 2px solid #9a9a9a; padding: 5px 9px; border-radius: 0; font-size: 15px }
+.marker,.playerdot { position: absolute; transform: translate(-50%,-50%); width: 9px; height: 9px; border: 1px solid #183823; box-shadow: inset 1px 1px #bdf7c9,1px 1px #0006; background: #408a51 }
+.marker::after { content: ""; position: absolute; inset: -4px }
+.marker:is(.selected,:hover,:focus-visible) { z-index: 1; background: #ffb637; border: 1px solid #371e0e; outline: 2px solid #fff6bf; outline-offset: 1px }
+.playerdot { background: #ee75b8; border-color: #3b2040; outline: 2px solid #fbf0fd; pointer-events: none }
+.landmark-list { margin: 8px 0 12px; max-height: 124px; overflow-y: auto; padding: 4px; background: #1e1e1e; border: 2px inset #747474; scrollbar-color: #898989 #202020; overscroll-behavior: contain }
+.landmark-list button { border: 1px solid #515151; background: #303030; padding: 1px 5px; margin: 2px; font-size: 12px; color: #eee }
+.landmark-list button:is(.selected,:hover,:focus-visible) { border-color: #e2d5a1; color: #ffffa6 }
+.map-details { min-width: 0 }
+.map-details h3 { font-weight: normal; font-size: 23px; color: #ffefa4; line-height: 1.45; text-shadow: 2px 2px #252525 }
+.map-details small { display: block; margin: 2px 0 6px; color: #bbb; font: 12px/1.4 Consolas,monospace }
+.map-details p { font-size: 14px; margin-bottom: 4px }
+.map-details .row-buttons { margin-top: 6px }
+#loader,#rotate { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 13px; z-index: 30; background: linear-gradient(#171413b3,#171413d6),url("gui/dirt.png") center/64px 64px; image-rendering: pixelated; text-align: center }
+#loader img { width: 48px; height: 48px; object-fit: contain; animation: spin 2.5s steps(24) infinite }
+#loader strong { font-size: 20px; font-weight: normal; text-shadow: var(--ink-shadow) }
+@keyframes spin { to { transform: rotate(360deg) } }
+.load-track { width: 218px; height: 8px; background: url("gui/experience_bar_background.png") center/100% 100%; image-rendering: pixelated }
+.load-track b { display: block; height: 100%; width: 0; background: url("gui/experience_bar_progress.png") left center / 218px 100%; transition: width .2s }
+#toast { position: fixed; z-index: 45; left: 50%; bottom: 90px; transform: translateX(-50%); opacity: 0; pointer-events: none; max-width: min(560px,90vw); padding: 4px 10px; background: #130e1af5; border: 2px solid #493056; color: white; text-align: center; font-size: 15px; text-shadow: var(--ink-shadow) }
+#toast.on { opacity: 1 }
+#rotate { display: none; z-index: 25 }
+#rotate i svg { width: 34px; height: 34px }
+#rotate h2 { font-weight: normal }
+@media (pointer: coarse) {
+  #touch { display: block }
+  #flightHint,.hotbar button>span,.hotbar button kbd { display: none }
+  .hotbar { --slot: clamp(28px,5vw,38px) }
+  .mini { width: 142px }
+}
+#game.touch-active #touch { display: block }
+#game.touch-active #flightHint { display: none }
+@media (max-width: 740px) {
+  .mast,footer { padding: 12px 14px }
+  .brand img { width: 34px; height: 34px }
+  .foot-stats { display: none }
+  .panel { max-height: 94dvh }
+  .map-layout { grid-template-columns: 1fr }
+  .map-stage { max-width: 580px; justify-self: center }
+  .flightbar { font-size: 11px }
+  #coordinates { font-size: 10px }
+  #flightHint { bottom: 50px; font-size: 12px }
+}
+@media (max-width: 465px) and (orientation: portrait) {
+  .lobby-main { padding: 12px 20px 38px; gap: 40px }
+  .title-lockup h1 img { width: min(91vw,400px) }
+  .mode-copy small { font-size: 12px }
+  .menu-pair button { font-size: 16px }
+  .menu { gap: 6px }
+  .map-layout { gap: 10px }
+  .panel-heading h2 { font-size: 21px }
+  .landmark-list { max-height: 94px }
+  .row-buttons { gap: 4px }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  body:has(#game:not([hidden])):has(#backdrop[hidden]) #rotate { display: flex }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .mast { padding: 5px 14px }
+  .mast .icon,.game-tools .icon { width: 31px; height: 29px }
+  .brand img { width: 28px; height: 28px }
+  .brand { font-size: 14px }
+  .lobby-main { padding: 3px 15px 5px; gap: 13px }
+  .title-lockup h1 img { width: min(42vw,365px) }
+  .title-lockup p { margin-top: 2px; font-size: 13px }
+  .menu { width: min(345px,67vw); gap: 4px }
+  .mode-card { height: 43px; padding: 0 8px 0 3px; gap: 8px }
+  .item-slot { width: 29px; height: 29px }
+  .item-slot img { width: 23px; height: 23px }
+  .mode-copy { gap: 1px }
+  .mode-copy strong { font-size: 16px }
+  .mode-copy small { font-size: 11px; line-height: 1.12 }
+  .menu-pair button { height: 30px; font-size: 14px }
+  .menu-pair img { width: 17px; height: 17px }
+  .menu-help { margin: 0; padding: 0 5px; font-size: 12px }
+  footer { min-height: 34px; padding: 4px 12px; font-size: 12px }
+  .scene-nav .square { width: 26px; height: 25px }
+  .scene-nav small { font-size: 9px }
+  .panel { max-height: 93dvh }
+  .panel-heading { padding: 2px 4px 4px }
+  .panel-heading h2 { font-size: 19px }
+  .panel-heading .icon { width: 28px; height: 28px }
+  #panelContent { padding: 6px }
+  .map-layout { grid-template-columns: minmax(0,1.13fr) minmax(200px,1fr); gap: 10px }
+  .map-stage { position: sticky; top: 0 }
+  .landmark-list { max-height: 57px }
+  .mini,.game-tools { top: 7px }
+  .mini { width: 112px; left: 7px; padding: 2px }
+  .mini span { font-size: 10px }
+  .mini img,.mini kbd { display: none }
+  .game-tools { right: 7px }
+  .hotbar { bottom: 3px; --slot: 29px }
+  #skip { right: 6px; bottom: 101px; min-height: 30px; font-size: 12px }
+  #touchkeys,#stick { bottom: 32px }
+  #stick { width: 64px; height: 64px; left: 9px }
+  .flightbar { bottom: 4px; left: 5px; display: block; font-size: 10px }
+  #coordinates { display: none }
+  #raceHud { top: 4px; padding: 2px 5px 10px; gap: 10px }
+  #raceHud small { font-size: 10px }
+  #raceHud b,#raceHud strong { font-size: 14px }
+  #perfHud { top: 45px; font-size: 10px }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important }
+  #loader img { animation: none }
+}
+
+#backdrop:has(.panel.wide) {padding:1dvh 1vw}
+.panel.wide {width:98vw;height:97dvh;max-height:97dvh}
+.panel.wide #panelContent {flex:1;overflow:hidden}
+.panel.wide .map-layout {height:100%;grid-template-columns:minmax(0,1fr) clamp(190px,21vw,340px);align-items:stretch}
+.atlas-viewport {position:relative;overflow:hidden;background:#22271e;touch-action:none;cursor:grab}
+.atlas-viewport:active {cursor:grabbing}
+.atlas-viewport .map-stage {position:absolute;top:0;left:0;max-width:none;border:0}
+.atlas-viewport .map-stage>img {width:100%;height:100%;user-select:none;pointer-events:none}
+.atlas-viewport .marker {width:13px;height:13px}
+.atlas-side {overflow:auto;min-height:0}
+.atlas-side .landmark-list {max-height:36dvh}
+.map-zoom {display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.map-zoom input {flex:1;min-width:48px;accent-color:#a2cd55}
+.map-zoom output {min-width:4ch}
+#raceWarning {position:absolute;z-index:12;top:50%;left:50%;transform:translate(-50%,-50%);max-width:94%;width:max-content;padding:.22em .7em;color:#fff;text-align:center;background:#111a;text-shadow:2px 2px #161616,0 0 5px #000;font-weight:bold;font-size:clamp(21px,3.1vw,46px);line-height:1.5;pointer-events:none}
+#raceWarning.flash {animation:race-alert 1.25s ease-in-out 2}
+@keyframes race-alert {0%,26%,72%,100%{opacity:1}48%{opacity:.16}}
+.map-stage .map-label-hit {position:absolute;z-index:1;min-width:0;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer}
+.map-stage .map-label-hit:hover {background:#f1ffd530;outline:1px solid #396e2b}
+.map-stage .marker {z-index:2}
+
+
+.atlas-viewport {touch-action:none;user-select:none}
+.map-stage img {pointer-events:none;-webkit-user-drag:none;user-select:none}
+
+#stick {width:clamp(96px,24vmin,124px);height:clamp(96px,24vmin,124px);left:max(16px,env(safe-area-inset-left));bottom:max(48px,calc(env(safe-area-inset-bottom) + 42px));touch-action:none;user-select:none}
+#stick b {width:36%;height:36%;pointer-events:none}
+#touchkeys {right:max(14px,env(safe-area-inset-right));bottom:max(48px,calc(env(safe-area-inset-bottom) + 42px));gap:7px}
+#touchkeys button {width:clamp(50px,13vmin,66px);height:clamp(50px,13vmin,66px);font-size:clamp(17px,4vmin,22px);touch-action:none;user-select:none}
+@media (max-height: 560px) and (orientation: landscape) {
+  #stick, #touchkeys { bottom: max(40px, calc(env(safe-area-inset-bottom) + 36px)) }
+  #skip { bottom: 112px }
+}
+
+.place-caption{position:absolute;left:100%;top:50%;transform:translateY(-50%);background:#183229dc;color:#fff;padding:2px 5px;white-space:nowrap;font:12px system-ui}
+
+#switchMode{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));padding:8px 15px;z-index:4;font-size:15px}
+@media(pointer:coarse){#switchMode{bottom:118px}}
+#game.touch-active #switchMode{bottom:118px}
+#lobby{display:grid;place-items:center;min-height:100dvh;padding:24px;background:linear-gradient(#171413b3,#171413d6),url("gui/dirt.png") center/64px 64px;image-rendering:pixelated}
+.fallback-card{width:min(440px,94vw);padding:18px;text-align:center}
+.fallback-card h2{font-weight:normal;margin-bottom:10px}
