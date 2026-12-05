@@ -11,6 +11,7 @@ from pathlib import Path
 
 from flask import Blueprint, abort, jsonify, send_file
 from PIL import Image
+from i18n import tr
 
 blueprint = Blueprint("world_media", __name__)
 ROOT = Path(__file__).resolve().parent
@@ -115,14 +116,14 @@ def preview(key):
     return send_file(path, mimetype=mime, max_age=86400)
 
 
-def read_media(request, tempdir):
+def read_media(request, tempdir, lang="zh"):
     spec = json.loads(request.form.get("mediaSpec") or "{}")
     if not isinstance(spec, dict):
-        raise ValueError("素材配置格式错误")
+        raise ValueError(tr(lang, "素材配置格式错误", "Invalid media configuration format."))
     raw_music = spec.get("music", list(MUSIC))
     slots = spec.get("slots", {})
     if not isinstance(raw_music, list) or not isinstance(slots, dict):
-        raise ValueError("素材配置格式错误")
+        raise ValueError(tr(lang, "素材配置格式错误", "Invalid media configuration format."))
 
     # Backwards-compat: older project files saved with legacy synth keys migrate to default pack.
     if raw_music and all(isinstance(v, str) and v in LEGACY_MUSIC for v in raw_music):
@@ -132,18 +133,18 @@ def read_media(request, tempdir):
         if value is None or value in choices:
             return value
         if not isinstance(value, dict) or not value.get("file"):
-            raise ValueError("未知素材：" + key)
+            raise ValueError(tr(lang, "未知素材：", "Unknown media item: ") + key)
         f = request.files.get("media_" + key)
         if not f or not f.filename:
-            raise ValueError("请重新选择本地素材：" + str(value["file"]))
+            raise ValueError(tr(lang, "请重新选择本地素材：", "Please re-select local file: ") + str(value["file"]))
         ext = Path(f.filename).suffix.lower()
         if ext not in ({".png"} if key in SKINS else AUDIO_EXTS):
-            raise ValueError("不支持的素材格式：" + ext)
+            raise ValueError(tr(lang, "不支持的素材格式：", "Unsupported media format: ") + ext)
         dest = Path(tempdir) / ("world-media-" + key + ext)
         if key in SKINS:
             with Image.open(f.stream) as img:
                 if img.format != "PNG" or img.width != img.height or img.width % 64 or img.width > 2048:
-                    raise ValueError("贴图请使用 64×64 或其整数倍的正方形 PNG")
+                    raise ValueError(tr(lang, "贴图请使用 64×64 或其整数倍的正方形 PNG", "Skin must be a square PNG with size a multiple of 64×64 (up to 2048×2048)."))
                 img.convert("RGBA").save(dest)
         else:
             f.save(dest)

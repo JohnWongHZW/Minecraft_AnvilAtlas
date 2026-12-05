@@ -1,3 +1,7 @@
+const I18N = window.StudioI18n;
+const t = (k, vars) => I18N.t(k, vars);
+I18N.applyDom();
+
 const $ = id => document.getElementById(id);
 const form = $('project');
 const canvas = $('atlas');
@@ -5,19 +9,31 @@ const ctx = canvas.getContext('2d');
 const media = mountMedia($('media-editor'));
 form.onsubmit = e => e.preventDefault();
 
-let config = { title: '我的世界实景', height: [-64, 188], polygon: [], landmarks: [], courses: [], racing: false };
+const DEFAULT_TITLES = new Set(['', '我的世界实景', 'My World Showcase']);
+$('title').value = t('webTitleDefault');
+
+let config = { title: t('webTitleDefault'), height: [-64, 188], polygon: [], landmarks: [], courses: [], racing: false };
 let worldId = '', previewId = '', viewUrl = '', cropKey = '';
 let img = null, extent = [], scale = 1, dx = 0, dy = 0, mode = 'rect';
 let drag = null, poly = [], hoverCoord = null, courseIndex = 0, heightMap = null;
 let selectedRef = null, pendingRaceId = '', undos = [];
+let lastSurveyData = null, detectedClients = [], lastStatusKey = 'statusInit', lastStatusVars = null, lastStatusState = '';
 
-const kinds = { start: '起点', checkpoint: '检查点', powder: '火药点', finish: '终点' };
 const defaultRadii = { start: 1, checkpoint: 16, powder: 7, finish: 16 };
 const colors = { start: '#7ae068', checkpoint: '#5cdcf5', powder: '#ffd75a', finish: '#ff8ea9', place: '#9de67c' };
 
+function kindMap() {
+  return {
+    start: t('kind_start'),
+    checkpoint: t('kind_checkpoint'),
+    powder: t('kind_powder'),
+    finish: t('kind_finish'),
+  };
+}
+function kindName(k) { return kindMap()[k] || k; }
 function course() { return config.courses[courseIndex]; }
 function read() {
-  config.title = $('title').value.trim() || '我的世界实景';
+  config.title = $('title').value.trim() || t('webTitleDefault');
   config.height = [Number($('low').value), Number($('high').value)];
   config.racing = $('racing').checked;
   return config;
@@ -27,10 +43,26 @@ function remember() {
   undos.push(JSON.stringify(read()));
   if (undos.length > 40) undos.shift();
 }
-function setStatus(msg, state = '') {
+function setStatus(msg, state = '', i18nKey = '', i18nVars = null) {
+  lastStatusKey = i18nKey;
+  lastStatusVars = i18nVars;
+  lastStatusState = state;
   $('status').textContent = msg;
   $('statusDot').className = 'dot' + (state ? ' ' + state : '');
 }
+function setStatusKey(key, state = '', vars = null) {
+  setStatus(t(key, vars), state, key, vars);
+}
+function withLangParam(url) {
+  if (!url) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return url + sep + 'lang=' + encodeURIComponent(I18N.getLang());
+}
+
+// Language switcher buttons
+document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+  btn.onclick = () => I18N.setLang(btn.dataset.langBtn);
+});
 
 // Tab & Dual-Stage layout switcher
 function switchTab(tabName) {
@@ -64,7 +96,7 @@ function updateSteps() {
   $('step3').classList.toggle('done', config.landmarks.length > 0);
   $('step4').classList.toggle('done', config.racing && validCourses.length > 0);
   $('placeBadge').textContent = String(config.landmarks.length);
-  $('raceBadge').textContent = config.racing ? `${validCourses.length} 条` : '可选';
+  $('raceBadge').textContent = config.racing ? t('raceBadgeCount', { n: validCourses.length }) : t('tagOpt');
   $('syncPreview').disabled = !hasPreview;
   const quickBtn = $('quickTestRace');
   quickBtn.hidden = !(config.racing && validCourses.length > 0);
@@ -77,18 +109,39 @@ function updateExportSummary() {
   if (!wrap) return;
   const hasPreview = !!previewId && cropKey === crop();
   const validCourses = config.racing ? (config.courses || []).filter(c => (c.points || []).length >= 2) : [];
-  let dims = '未圈选';
+  let dims = t('sumUnset');
   if (config.polygon.length >= 3) {
     const xs = config.polygon.map(p => p[0]), zs = config.polygon.map(p => p[1]);
-    dims = `${Math.max(...xs) - Math.min(...xs)} × ${Math.max(...zs) - Math.min(...zs)} 格`;
+    dims = t('sumDims', { w: Math.max(...xs) - Math.min(...xs), d: Math.max(...zs) - Math.min(...zs) });
   }
   const cards = [
-    ['地形预览状态', hasPreview ? '已转换就绪' : '需先转换选区'],
-    ['裁剪展示范围', dims],
-    ['传送点数量', `${config.landmarks.length} 个`],
-    ['导出玩法模式', validCourses.length ? `观光实景 + ${validCourses.length} 条竞速赛道` : '纯净观光实景'],
+    [t('sumTerrain'), hasPreview ? t('sumReady') : t('sumNeedBuild')],
+    [t('sumBounds'), dims],
+    [t('sumLandmarks'), t('sumLandmarkVal', { n: config.landmarks.length })],
+    [t('sumMode'), validCourses.length ? t('sumModeRace', { n: validCourses.length }) : t('sumModeTour')],
   ];
   wrap.innerHTML = cards.map(([k, v]) => `<div class="sum-card"><small>${k}</small><strong>${v}</strong></div>`).join('');
+}
+
+function renderSurveyMeta() {
+  const meta = $('surveyMeta');
+  if (!lastSurveyData) return;
+  meta.hidden = false;
+  meta.innerHTML = t('surveyMetaHtml', {
+    regions: lastSurveyData.regions,
+    chunks: lastSurveyData.chunks,
+    w: lastSurveyData.width,
+    d: lastSurveyData.depth,
+  }) + (lastSurveyData.regions > 16 ? t('surveyMetaTipHtml') : '');
+}
+
+function renderClientSelect() {
+  if (!detectedClients.length) return;
+  const sel = $('clientSelect');
+  const prev = sel.value;
+  sel.replaceChildren(new Option(t('clientSelectDefault'), ''), ...detectedClients.map(c => new Option(c.name, c.path)));
+  if (prev) sel.value = prev;
+  $('clientPickWrap').hidden = false;
 }
 
 function apply(c) {
@@ -101,7 +154,7 @@ function apply(c) {
   poly = [];
   selectedRef = null;
   $('racing').checked = !!config.racing;
-  $('title').value = config.title || '我的世界实景';
+  $('title').value = config.title || t('webTitleDefault');
   [$('low').value, $('high').value] = config.height;
   render();
 }
@@ -112,16 +165,16 @@ function transform() {
   return [k, (canvas.width - (c - a) * k) / 2 + dx, (canvas.height - (d - b) * k) / 2 + dy];
 }
 function xy(p) {
-  const [k, l, t] = transform();
-  return [(p[0] - extent[0]) * k + l, (p[1] - extent[1]) * k + t];
+  const [k, l, t0] = transform();
+  return [(p[0] - extent[0]) * k + l, (p[1] - extent[1]) * k + t0];
 }
 function eventPos(e) {
   const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height];
 }
 function coord(e) {
-  const [x, y] = eventPos(e), [k, l, t] = transform();
-  return [Math.round((x - l) / k + extent[0]), Math.round((y - t) / k + extent[1])];
+  const [x, y] = eventPos(e), [k, l, t0] = transform();
+  return [Math.round((x - l) / k + extent[0]), Math.round((y - t0) / k + extent[1])];
 }
 function shape(a, b) {
   if (mode === 'rect') return [a, [b[0], a[1]], b, [a[0], b[1]]];
@@ -152,10 +205,11 @@ function updateAreaMetrics(activePoly = config.polygon) {
   }
   const blocks = Math.round(Math.abs(area2) / 2);
   stat.hidden = false;
-  stat.textContent = `选区 ${w} × ${d} 格（约 ${(blocks / 10000).toFixed(1)} 万格）`;
+  const k = I18N.isEn() ? (blocks / 1000).toFixed(1) : (blocks / 10000).toFixed(1);
+  stat.textContent = t('areaStat', { w, d, k });
   if (w > 2200 || d > 2200 || blocks > 4000000) {
     warn.hidden = false;
-    warn.textContent = `当前选区较大（${w} × ${d} 格），首次转换耗时可能偏长。如只需展示局部建筑，建议缩小选区。`;
+    warn.textContent = t('areaWarn', { w, d });
   } else {
     warn.hidden = true;
   }
@@ -177,9 +231,9 @@ function drawPath(points, close, stroke, fill = null) {
 function paint() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!img) return;
-  const [a, b, c, d] = extent, [k, l, t] = transform();
+  const [a, b, c, d] = extent, [k, l, t0] = transform();
   ctx.imageSmoothingEnabled = scale < 2.2;
-  ctx.drawImage(img, l, t, (c - a) * k, (d - b) * k);
+  ctx.drawImage(img, l, t0, (c - a) * k, (d - b) * k);
 
   const activePoly = drag && ['circle', 'rect'].includes(mode) ? shape(drag.start, drag.end) : config.polygon;
   updateAreaMetrics(activePoly);
@@ -229,7 +283,7 @@ function paint() {
     ctx.lineWidth = isSel ? 2.5 : 2;
     ctx.strokeRect(x - size / 2, y - size / 2, size, size);
 
-    const label = isRoute ? `${idx + 1}. ${p.name || kinds[p.type]}` : (p.name || `地点 ${idx + 1}`);
+    const label = isRoute ? `${idx + 1}. ${p.name || kindName(p.type)}` : (p.name || t('defaultPlaceName', { n: idx + 1 }));
     ctx.font = 'bold 13px "Microsoft YaHei", system-ui';
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = '#111912';
@@ -303,18 +357,18 @@ function inside(x, z, polygon = config.polygon) {
 function newCourse(name) {
   config.courses.push({
     id: 'route-' + crypto.randomUUID().slice(0, 8),
-    name: name || ('赛道 ' + (config.courses.length + 1)),
+    name: name || t('defaultCourseName', { n: config.courses.length + 1 }),
     points: [],
   });
   courseIndex = config.courses.length - 1;
 }
 
 function closePolygon() {
-  if (poly.length < 3) return setStatus('请至少在俯视图上点击 3 个顶点后再闭合多边形', 'err');
+  if (poly.length < 3) return setStatusKey('errNeed3Pts', 'err');
   remember();
   config.polygon = poly.slice();
   poly = [];
-  setStatus('多边形选区已闭合，可点击右上「转换选区并预览」生成 3D 实景', 'ok');
+  setStatusKey('okPolyClosed', 'ok');
   render();
 }
 
@@ -338,26 +392,27 @@ canvas.onpointerdown = e => {
     return;
   }
   if (config.polygon.length < 3) {
-    setStatus('请先使用矩形、圆形或多边形圈选展示区域', 'err');
+    setStatusKey('errDrawBoundsFirst', 'err');
     return;
   }
   if (!inside(p[0], p[1])) {
-    setStatus('该点位于选区边界之外，请在绿色选区内部放置点位', 'err');
+    setStatusKey('errOutOfBounds', 'err');
     return;
   }
   remember();
   const [x, z] = p;
   if (mode === 'place') {
+    const y = altitude(x, z);
     config.landmarks.push({
       id: 'place-' + crypto.randomUUID().slice(0, 6),
-      name: '地点 ' + (config.landmarks.length + 1),
+      name: t('defaultPlaceName', { n: config.landmarks.length + 1 }),
       description: '',
       x,
-      y: altitude(x, z),
+      y,
       z,
     });
     selectedRef = { isRoute: false, index: config.landmarks.length - 1 };
-    setStatus(`已添加传送点（X ${x}，Y ${altitude(x, z)}，Z ${z}），右侧 3D 预览已实时显示标点`, 'ok');
+    setStatusKey('okAddedPlace', 'ok', { x, y, z });
   } else {
     config.racing = true;
     $('racing').checked = true;
@@ -367,7 +422,7 @@ canvas.onpointerdown = e => {
     const y = maxRoofNear(x, z, 8) + 24;
     pts.push({ type, name: '', x, y, z, radius: defaultRadii[type] });
     selectedRef = { isRoute: true, index: pts.length - 1 };
-    setStatus(`已添加赛道${kinds[type]}（X ${x}，Y ${y}，Z ${z}）`, 'ok');
+    setStatusKey('okAddedRacePt', 'ok', { kind: kindName(type), x, y, z });
   }
   render();
 };
@@ -378,8 +433,8 @@ canvas.onpointermove = e => {
   if (!img) return;
   const p = coord(e);
   hoverCoord = p;
-  const yHint = heightMap ? `　地表 Y ≈ ${altitude(p[0], p[1])}` : '';
-  $('coords').textContent = `X ${p[0]}　Z ${p[1]}${yHint}`;
+  const yPart = heightMap ? t('coordsY', { y: altitude(p[0], p[1]) }) : '';
+  $('coords').textContent = t('coordsReadout', { x: p[0], z: p[1], yPart });
   if (!drag) { if (mode === 'poly' && poly.length) paint(); return; }
   if (mode === 'pan') {
     const q = eventPos(e);
@@ -397,7 +452,7 @@ canvas.onpointerup = e => {
   if ((mode === 'rect' || mode === 'circle') && Math.hypot(...coord(e).map((v, i) => v - drag.start[i])) >= 4) {
     remember();
     config.polygon = shape(drag.start, coord(e));
-    setStatus('选区已更新，点击右上「转换选区并预览」即可生成 3D 实景', 'ok');
+    setStatusKey('okBoundsUpdated', 'ok');
   }
   drag = null;
   render();
@@ -485,31 +540,31 @@ function makeRow(p, arr, i, isRoute) {
   }
 
   if (isRoute) {
-    field('type', '点位类型', kinds, 'wide-field');
-    field('name', '显示名称（可选）', null, 'wide-field');
+    field('type', t('fieldType'), kindMap(), 'wide-field');
+    field('name', t('fieldDisplayName'), null, 'wide-field');
   } else {
-    field('name', '地点名称', null, 'wide-field');
+    field('name', t('fieldPlaceName'), null, 'wide-field');
   }
   for (const k of ['x', 'y', 'z']) field(k, k.toUpperCase());
-  if (isRoute) field('radius', '判定半径');
-  else field('description', '建筑简介 / 介绍', null, 'desc-field');
+  if (isRoute) field('radius', t('fieldRadius'));
+  else field('description', t('fieldDesc'), null, 'desc-field');
 
   const actions = document.createElement('div');
   actions.className = 'row-actions';
-  actions.append(mkBtn('实景测试', () => {
-    if (!previewId || cropKey !== crop()) return setStatus('请先点击右上「转换选区并预览」生成 3D 实景', 'err');
+  actions.append(mkBtn(t('btnVisit'), () => {
+    if (!previewId || cropKey !== crop()) return setStatusKey('errNeedPreview', 'err');
     const lookAt = isRoute && i + 1 < arr.length ? arr[i + 1] : null;
     send('studio-visit', { point: p, lookAt });
-    setStatus(`已将右侧 3D 视角传送至「${p.name || kinds[p.type] || ('点位 ' + (i + 1))}」`, 'ok');
+    setStatusKey('okVisited', 'ok', { name: p.name || kindName(p.type) || t('pointFallback', { n: i + 1 }) });
   }));
   if (isRoute && i > 0) {
-    actions.append(mkBtn('上移', () => { remember(); [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; selectedRef = { isRoute: true, index: i - 1 }; render(); }));
+    actions.append(mkBtn(t('btnMoveUp'), () => { remember(); [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; selectedRef = { isRoute: true, index: i - 1 }; render(); }));
   }
   if (isRoute && i < arr.length - 1) {
-    actions.append(mkBtn('下移', () => { remember(); [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; selectedRef = { isRoute: true, index: i + 1 }; render(); }));
+    actions.append(mkBtn(t('btnMoveDown'), () => { remember(); [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; selectedRef = { isRoute: true, index: i + 1 }; render(); }));
   }
   if (isRoute && i < arr.length - 1) {
-    actions.append(mkBtn('后插火药', () => {
+    actions.append(mkBtn(t('btnInsertPowder'), () => {
       remember();
       const next = arr[i + 1];
       const mx = Math.round((p.x + next.x) / 2);
@@ -520,7 +575,7 @@ function makeRow(p, arr, i, isRoute) {
       render();
     }));
   }
-  actions.append(mkBtn('移除', () => { remember(); arr.splice(i, 1); selectedRef = null; render(); }, 'mc-btn sm danger'));
+  actions.append(mkBtn(t('btnRemove'), () => { remember(); arr.splice(i, 1); selectedRef = null; render(); }, 'mc-btn sm danger'));
   r.append(actions);
   return r;
 }
@@ -534,49 +589,49 @@ function checkWarnings() {
     return;
   }
   const lines = [];
-  if (p[0].type !== 'start') lines.push('• 首点类型应为「起点」，否则无法导出该赛道。');
-  if (p.length < 2 || p.at(-1).type !== 'finish') lines.push('• 末点类型应为「终点」，且赛道至少包含起点和终点。');
+  if (p[0].type !== 'start') lines.push(t('warnStart'));
+  if (p.length < 2 || p.at(-1).type !== 'finish') lines.push(t('warnFinish'));
 
   for (let i = 0; i < p.length; i++) {
     if (config.polygon.length >= 3 && !inside(p[i].x, p[i].z)) {
-      lines.push(`• 第 ${i + 1} 点位于裁剪边界外，导出时会被拒绝，请移回选区内。`);
+      lines.push(t('warnOut', { i: i + 1 }));
     }
     if (i > 0) {
       const dx1 = p[i].x - p[i - 1].x, dy1 = p[i].y - p[i - 1].y, dz1 = p[i].z - p[i - 1].z;
       const dist = Math.hypot(dx1, dy1, dz1);
       const horiz = Math.hypot(dx1, dz1);
-      if (dist < 15) lines.push(`• 第 ${i} → ${i + 1} 点仅相距 ${Math.round(dist)} 格，过于拥挤，建议拉宽或合并。`);
-      if (dist > 185) lines.push(`• 第 ${i} → ${i + 1} 点相距 ${Math.round(dist)} 格，建议在中间补充火药点引导方向。`);
+      if (dist < 15) lines.push(t('warnTooClose', { a: i, b: i + 1, dist: Math.round(dist) }));
+      if (dist > 185) lines.push(t('warnTooFar', { a: i, b: i + 1, dist: Math.round(dist) }));
       const slope = Math.atan2(Math.abs(dy1), Math.max(1, horiz)) * 180 / Math.PI;
-      if (slope > 45 && dist > 15) lines.push(`• 第 ${i} → ${i + 1} 点高度差过大（坡度约 ${Math.round(slope)}°），爬升/俯冲手感偏陡。`);
+      if (slope > 45 && dist > 15) lines.push(t('warnSteep', { a: i, b: i + 1, deg: Math.round(slope) }));
       if (i + 1 < p.length) {
         const dx2 = p[i + 1].x - p[i].x, dy2 = p[i + 1].y - p[i].y, dz2 = p[i + 1].z - p[i].z;
         const n2 = Math.hypot(dx2, dy2, dz2);
         if (dist > 0.1 && n2 > 0.1) {
           const cos = Math.max(-1, Math.min(1, (dx1 * dx2 + dy1 * dy2 + dz1 * dz2) / (dist * n2)));
           const angle = Math.acos(cos) * 180 / Math.PI;
-          if (angle > 60) lines.push(`• 第 ${i + 1} 点转弯角约 ${Math.round(angle)}°，弯道偏急，建议微调位置。`);
+          if (angle > 60) lines.push(t('warnSharp', { i: i + 1, deg: Math.round(angle) }));
         }
       }
     }
   }
   box.hidden = lines.length === 0;
-  box.textContent = lines.length ? '赛道友好度检查提示：\n' + lines.join('\n') : '';
+  box.textContent = lines.length ? t('warnHeader') + lines.join('\n') : '';
 }
 
 function render() {
-  $('placeCount').textContent = config.landmarks.length + ' 个传送点';
+  $('placeCount').textContent = t('placeCount', { n: config.landmarks.length });
   if (config.landmarks.length) {
     $('places').replaceChildren(...config.landmarks.map((p, i) => makeRow(p, config.landmarks, i, false)));
   } else {
     const empty = document.createElement('div');
     empty.className = 'empty-note';
-    empty.textContent = '暂无传送点。如果只需要网页观光展示，可保持为空直接导出。';
+    empty.textContent = t('placesEmpty');
     $('places').replaceChildren(empty);
   }
 
   $('racebox').hidden = !config.racing;
-  $('route').replaceChildren(...config.courses.map((c, i) => new Option(`${c.name}（${c.points.length} 点）`, i)));
+  $('route').replaceChildren(...config.courses.map((c, i) => new Option(t('routeOption', { name: c.name, n: c.points.length }), i)));
   if (config.courses.length) $('route').value = courseIndex;
 
   const pts = course()?.points || [];
@@ -585,7 +640,7 @@ function render() {
   } else {
     const empty = document.createElement('div');
     empty.className = 'empty-note';
-    empty.textContent = '当前赛道还没有点位。可点击「智能自动设计赛道」一键生成，或点击「在俯视图上放赛道点」手工标点。';
+    empty.textContent = t('pointsEmpty');
     $('points').replaceChildren(empty);
   }
   checkWarnings();
@@ -596,7 +651,7 @@ function render() {
 $('newroute').onclick = () => { remember(); newCourse(); pickMode('race', false); render(); };
 $('renameroute').onclick = () => {
   if (!course()) return;
-  const n = prompt('输入新的赛道名称', course().name);
+  const n = prompt(t('promptRename'), course().name);
   if (n && n.trim()) { remember(); course().name = n.trim(); render(); }
 };
 $('route').onchange = e => { courseIndex = Number(e.target.value); selectedRef = null; render(); };
@@ -610,13 +665,13 @@ $('delroute').onclick = () => {
 };
 $('racing').onchange = () => {
   config.racing = $('racing').checked;
-  if (config.racing && !config.courses.length) newCourse('竞速航线 1');
+  if (config.racing && !config.courses.length) newCourse(t('defaultRaceRoute1'));
   render();
 };
 
 $('autoroute').onclick = () => {
   if (config.polygon.length < 3 || !heightMap || cropKey !== crop()) {
-    return setStatus('请先点击右上「转换选区并预览」，获取精确地表高度后再自动设计赛道', 'err');
+    return setStatusKey('errAutoNeedPreview', 'err');
   }
   const mask = config.polygon;
   const xs = mask.map(p => p[0]), zs = mask.map(p => p[1]);
@@ -652,7 +707,11 @@ $('autoroute').onclick = () => {
         const z = Math.round(minZ + h * (0.5 + rad * Math.sin(ang)));
         if (inside(x, z)) {
           if (!anchors.length || Math.hypot(x - anchors.at(-1).x, z - anchors.at(-1).z) >= 35) {
-            anchors.push({ x, z, name: j === 0 ? '起点' : j === 6 ? '终点' : `检查点 ${j}` });
+            anchors.push({
+              x,
+              z,
+              name: j === 0 ? kindName('start') : j === 6 ? kindName('finish') : t('autoCheckpointName', { n: j }),
+            });
           }
           break;
         }
@@ -661,7 +720,7 @@ $('autoroute').onclick = () => {
   }
 
   if (anchors.length < 3) {
-    return setStatus('当前选区较窄，无法自动布设流畅航线，请手工点击放置赛道点', 'err');
+    return setStatusKey('errAutoTooNarrow', 'err');
   }
 
   const stops = anchors.map(a => ({ ...a, y: maxRoofNear(a.x, a.z, 10) + 26 }));
@@ -675,11 +734,11 @@ $('autoroute').onclick = () => {
       const legDist = Math.hypot(nxt.x - s.x, nxt.z - s.z);
       const numPowder = Math.max(1, Math.min(5, Math.floor(legDist / 55)));
       for (let k = 1; k <= numPowder; k++) {
-        const t = k / (numPowder + 1);
-        const px = Math.round(s.x + (nxt.x - s.x) * t);
-        const pz = Math.round(s.z + (nxt.z - s.z) * t);
+        const ratio = k / (numPowder + 1);
+        const px = Math.round(s.x + (nxt.x - s.x) * ratio);
+        const pz = Math.round(s.z + (nxt.z - s.z) * ratio);
         if (!inside(px, pz)) continue;
-        const baseY = Math.round(s.y + (nxt.y - s.y) * t);
+        const baseY = Math.round(s.y + (nxt.y - s.y) * ratio);
         const safeY = Math.max(baseY, maxRoofNear(px, pz, 8) + 18);
         points.push({ type: 'powder', name: '', x: px, y: safeY, z: pz, radius: 7 });
       }
@@ -688,17 +747,18 @@ $('autoroute').onclick = () => {
 
   remember();
   if (!course() || course().points.length > 0) {
-    newCourse('自动赛道 ' + (config.courses.length + 1));
-  } else if (/^竞速航线 \d+$|^赛道 \d+$/.test(course().name)) {
-    course().name = '自动赛道 ' + (courseIndex + 1);
+    newCourse(t('defaultAutoCourse', { n: config.courses.length + 1 }));
+  } else if (/^(竞速航线|赛道|Race Course|Course) \d+$/.test(course().name)) {
+    course().name = t('defaultAutoCourse', { n: courseIndex + 1 });
   }
   course().points = points;
-  setStatus(`已自动设计「${course().name}」（共 ${points.length} 个点），可逐点微调或点击「在预览中试飞」`, 'ok');
+  setStatusKey('okAutoDesigned', 'ok', { name: course().name, n: points.length });
   render();
 };
 
 const token = form.elements.token.value;
 async function requestJson(url, data) {
+  data.set('lang', I18N.getLang());
   const r = await fetch(url, { method: 'POST', body: data });
   if (!r.ok) throw Error(await r.text());
   return r.json();
@@ -730,13 +790,14 @@ $('survey').onclick = guarded(async () => {
   } else {
     for (const file of $('world').files) f.append('world', file);
   }
-  setStatus('正在扫描主世界区块并绘制俯视图…', 'busy');
+  setStatusKey('busySurvey', 'busy');
   const d = await requestJson('/survey', f);
   worldId = d.worldId;
   previewId = '';
   heightMap = null;
   viewUrl = '';
   cropKey = '';
+  lastSurveyData = d;
   $('viewer').removeAttribute('src');
   $('viewerPlaceholder').hidden = false;
   extent = d.bounds;
@@ -745,35 +806,45 @@ $('survey').onclick = guarded(async () => {
   await img.decode();
   $('empty').hidden = true;
   scale = 1; dx = 0; dy = 0;
-  const meta = $('surveyMeta');
-  meta.hidden = false;
-  meta.innerHTML = `已扫描 <strong>${d.regions}</strong> 个区域、<strong>${d.chunks}</strong> 个区块（跨度 ${d.width}×${d.depth} 格）`
-    + (d.regions > 16 ? ' · <span style="color:#ffd885">建议只框选核心区域</span>' : '');
+  renderSurveyMeta();
   paint();
   updateSteps();
-  setStatus('俯视图已生成，请在左上画布用矩形/圆形/多边形圈出展示范围', 'ok');
+  setStatusKey('okSurveyDone', 'ok');
 });
 
-$('folder').onchange = () => { $('world').value = ''; };
-$('world').onchange = () => { $('folder').value = ''; };
+function syncFileLabels() {
+  const wf = $('world').files;
+  const ff = $('folder').files;
+  const wBox = $('worldFileBox'), fBox = $('folderFileBox');
+  if (wBox) {
+    wBox.classList.toggle('has-file', wf.length > 0);
+    $('worldFileName').textContent = wf.length === 0 ? t('noFileSelected') : wf.length === 1 ? wf[0].name : t('filesSelected', { n: wf.length });
+  }
+  if (fBox) {
+    fBox.classList.toggle('has-file', ff.length > 0);
+    $('folderFileName').textContent = ff.length === 0 ? t('noFileSelected') : t('filesSelected', { n: ff.length });
+  }
+}
+$('folder').onchange = () => { $('world').value = ''; syncFileLabels(); };
+$('world').onchange = () => { $('folder').value = ''; syncFileLabels(); };
 
 async function syncPreviewToServer(autoRaceId = '') {
-  if (!previewId || cropKey !== crop()) throw Error('边界或高度尚未转换，请先点击「转换选区并预览」');
+  if (!previewId || cropKey !== crop()) throw Error(t('errNeedPreviewSync'));
   const f = new FormData();
   f.set('token', token);
   f.set('previewId', previewId);
   f.set('config', JSON.stringify(payloadConfig()));
   media.append(f);
-  setStatus('正在将点位、赛道与媒体同步至右侧 3D 预览…', 'busy');
+  setStatusKey('busySync', 'busy');
   const d = await requestJson('/preview-sync', f);
   viewUrl = d.url;
   pendingRaceId = autoRaceId;
-  $('viewer').src = d.url;
-  setStatus(autoRaceId ? '已同步，正在启动赛道试飞…' : '预览已同步（可直接在右侧按 M 测大地图，或点右下角切换竞速模式）', 'ok');
+  $('viewer').src = withLangParam(d.url);
+  setStatusKey(autoRaceId ? 'okSyncRace' : 'okSyncDone', 'ok');
 }
 
 const triggerTestRace = guarded(async () => {
-  if (!course() || course().points.length < 2) throw Error('请先为当前赛道添加至少起点和终点');
+  if (!course() || course().points.length < 2) throw Error(t('errNeed2Pts'));
   config.racing = true;
   $('racing').checked = true;
   await syncPreviewToServer(course().id);
@@ -783,8 +854,8 @@ $('testrace').onclick = triggerTestRace;
 $('quickTestRace').onclick = triggerTestRace;
 
 async function runBuildJob(modeName) {
-  if (!worldId || config.polygon.length < 3) throw Error('请先上传存档并在俯视图上圈选边界');
-  if (modeName === 'export' && cropKey !== crop()) throw Error('裁剪边界或高度已修改，请先点击「转换选区并预览」');
+  if (!worldId || config.polygon.length < 3) throw Error(t('errUploadFirst'));
+  if (modeName === 'export' && cropKey !== crop()) throw Error(t('errBoundsChanged'));
   const f = new FormData();
   const payload = {
     mode: modeName,
@@ -800,17 +871,19 @@ async function runBuildJob(modeName) {
   media.append(f);
 
   const key = crop();
-  setStatus(modeName === 'export' ? '正在提交静态导出任务…' : '正在提交地形转换任务…', 'busy');
+  setStatusKey(modeName === 'export' ? 'busyExportSubmit' : 'busyPreviewSubmit', 'busy');
   const { task } = await requestJson('/build', f);
   for (;;) {
     await new Promise(r => setTimeout(r, 600));
-    const d = await (await fetch('/status/' + task)).json();
+    const resp = await fetch('/status/' + task);
+    if (!resp.ok) throw Error(await resp.text());
+    const d = await resp.json();
     setStatus(d.message, d.done ? (d.error ? 'err' : 'ok') : 'busy');
     if (!d.done) continue;
     if (d.error) throw Error(d.error);
     if (d.output) {
-      $('result').textContent = '导出成功！入口文件：\n' + d.output;
-      setStatus('静态网页已成功导出', 'ok');
+      $('result').textContent = t('exportSuccess', { path: d.output });
+      setStatusKey('okExportDone', 'ok');
       return;
     }
     previewId = d.previewId;
@@ -824,9 +897,9 @@ async function runBuildJob(modeName) {
       : buf;
     heightMap = { ...cfg, width: cfg.maxX - cfg.minX, depth: cfg.maxZ - cfg.minZ, data };
     $('viewerPlaceholder').hidden = true;
-    $('viewer').src = d.url;
+    $('viewer').src = withLangParam(d.url);
     updateSteps();
-    setStatus('实景转换完成！可直接在右侧 3D 窗浏览，或在下方切换页签配置传送点与赛道', 'ok');
+    setStatusKey('okPreviewDone', 'ok');
     return;
   }
 }
@@ -837,6 +910,7 @@ $('export').onclick = guarded(() => runBuildJob('export'));
 window.addEventListener('message', e => {
   if (e.origin === location.origin && e.source === $('viewer').contentWindow && e.data?.type === 'studio-ready') {
     syncMarkers();
+    send('studio-lang', { lang: I18N.getLang() });
     if (pendingRaceId) {
       const id = pendingRaceId;
       pendingRaceId = '';
@@ -847,7 +921,7 @@ window.addEventListener('message', e => {
 
 $('save').onclick = () => {
   const a = document.createElement('a');
-  a.download = (read().title || 'world-project') + '-项目配置.json';
+  a.download = (read().title || 'world-project') + t('saveFileSuffix');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, config: read(), media: media.serialize() }, null, 2)], { type: 'application/json' }));
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
@@ -859,13 +933,17 @@ $('load').onchange = async e => {
   try {
     const project = JSON.parse(await file.text());
     if (!Array.isArray(project.config?.polygon) || !Array.isArray(project.config?.height)) {
-      throw Error('项目 JSON 缺少边界多边形或高度范围');
+      throw Error(t('errBadJson'));
     }
     apply(project.config);
     media.restore(project.media);
-    setStatus(`已载入项目「${config.title}」（${config.landmarks.length} 个传送点，${config.courses.length} 条赛道）。请上传对应存档后转换预览。`, 'ok');
+    setStatusKey('okLoadedJson', 'ok', {
+      title: config.title,
+      places: config.landmarks.length,
+      courses: config.courses.length,
+    });
   } catch (err) {
-    setStatus('载入项目失败：' + err.message, 'err');
+    setStatusKey('errLoadJson', 'err', { msg: err.message });
   } finally {
     e.target.value = '';
   }
@@ -873,11 +951,24 @@ $('load').onchange = async e => {
 
 fetch('/clients').then(r => r.json()).then(({ clients }) => {
   if (!clients || !clients.length) return;
-  const sel = $('clientSelect');
-  sel.replaceChildren(new Option('— 选择检测到的客户端版本 —', ''), ...clients.map(c => new Option(c.name, c.path)));
-  $('clientPickWrap').hidden = false;
-  sel.onchange = () => { if (sel.value) $('client').value = sel.value; };
+  detectedClients = clients;
+  renderClientSelect();
+  $('clientSelect').onchange = () => { if ($('clientSelect').value) $('client').value = $('clientSelect').value; };
 }).catch(() => {});
+
+I18N.onChange(lang => {
+  if (DEFAULT_TITLES.has($('title').value.trim())) {
+    $('title').value = t('webTitleDefault');
+    config.title = t('webTitleDefault');
+  }
+  if (lastStatusKey) setStatusKey(lastStatusKey, lastStatusState, lastStatusVars);
+  if (!hoverCoord) $('coords').textContent = t('coordsDefault');
+  renderSurveyMeta();
+  renderClientSelect();
+  syncFileLabels();
+  render();
+  send('studio-lang', { lang });
+});
 
 $('tutorial').onclick = () => $('guide').showModal();
 $('dismiss').onclick = () => $('guide').close();

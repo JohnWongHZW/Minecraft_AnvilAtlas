@@ -1,4 +1,5 @@
 /** Height-resolved Anvil columns, cached in 64-block bundles around the visitor. */
+import {t} from './i18n.js';
 export function createStateStore(catalog, config, unpacked) {
     const {size,minY,maxY,states,shapes,doors} = catalog;
     const files = new Set(catalog.bundles), cache = new Map(), overrides = new Map();
@@ -16,7 +17,7 @@ export function createStateStore(catalog, config, unpacked) {
             if(destroyed)return;
             item.offsets=new Uint32Array(bytes.buffer,bytes.byteOffset,size*size+1);
             item.runs=new Uint16Array(bytes.buffer,bytes.byteOffset+(size*size+1)*4);
-            if(item.offsets.at(-1)*2!==item.runs.length)throw Error('世界方块数据不完整');
+            if(item.offsets.at(-1)*2!==item.runs.length)throw Error(t('errBlocksIncomplete'));
         }).catch(err=>{cache.delete(k);throw err;});
         if(cache.size>80){
             const stale=[...cache].filter(([,v])=>v.runs).sort((a,b)=>a[1].used-b[1].used);

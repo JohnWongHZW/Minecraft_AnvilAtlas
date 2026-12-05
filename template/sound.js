@@ -1,4 +1,5 @@
 import {asset} from './assets.js';
+import {t} from './i18n.js';
 
 import {playlist,effectNames} from './media-config.js';
 const music=new Audio(), boundary=new Audio();
@@ -45,7 +46,7 @@ let ctx,fxBus,master;
 async function loadEffect(type){
  if(!effects.has(type))effects.set(type,(async()=>{
   const response=await fetch(asset('assets/audio/'+effectNames[type]));
-  if(!response.ok)throw Error('音效读取失败');
+  if(!response.ok)throw Error(t('errAudioLoad'));
   return ctx.decodeAudioData(await response.arrayBuffer());
  })().catch(error=>{effects.delete(type);throw error}));
  return effects.get(type);

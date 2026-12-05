@@ -2,7 +2,10 @@
 (() => {
   function failed(error) {
     const toast = document.getElementById('toast');
-    toast.textContent = '游戏载入失败，请确认整个资源文件夹已解压。';
+    const isZh = (navigator.language || '').toLowerCase().startsWith('zh');
+    toast.textContent = isZh
+      ? '游戏载入失败，请确认整个资源文件夹已解压。'
+      : 'Failed to load world. Make sure the full exported folder is extracted.';
     toast.classList.add('on');
     console.error(error);
   }

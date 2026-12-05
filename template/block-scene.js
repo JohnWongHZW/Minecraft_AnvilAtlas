@@ -1,5 +1,6 @@
 /** Close-range client block models, instanced by template face and streamed per Minecraft chunk. */
 import {asset} from './assets.js';
+import {t} from './i18n.js';
 const vshader=`
 attribute vec4 blockFace;
 uniform sampler2D templates;
@@ -180,7 +181,7 @@ export function createBlockScene(T,scene,catalog,store,config,uniforms,atlas,mas
         };
         slot.worker.onerror=()=>{
             if(slot.job)inflight.delete(slot.job.key);
-            for(const visitor of visitors.values())visitor.reject(Error('附近方块模型加载失败'));
+            for(const visitor of visitors.values())visitor.reject(Error(t('errDetailFailed')));
             visitors.clear();slot.busy=false;slot.job=null;
         };
     }

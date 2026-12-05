@@ -78,6 +78,9 @@ kbd {
   box-shadow: inset 2px 2px rgba(255, 255, 255, 0.25), inset -2px -2px rgba(0, 0, 0, 0.4);
 }
 .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.lang-switch { display: inline-flex; gap: 0; margin-right: 4px; }
+.lang-switch .mc-btn { min-width: 46px; padding: 6px 10px; }
+.lang-switch .mc-btn + .mc-btn { border-left-width: 0; }
 
 main {
   max-width: 1560px;
@@ -360,6 +363,42 @@ input[type="file"] { padding: 4px 6px; font-size: 12px; }
 
 .file-trigger { position: relative; overflow: hidden; margin: 0; }
 .file-trigger input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.mc-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 7px;
+  background: var(--slot);
+  border: 2px solid #111411;
+  box-shadow: inset 2px 2px 0 #0d100d, inset -1px -1px 0 #394039;
+  min-width: 0;
+  cursor: pointer;
+}
+.mc-file input[type="file"] { display: none; }
+.mc-file .mc-file-btn {
+  flex: none;
+  padding: 3px 9px;
+  font: bold 12px/1.25 "Microsoft YaHei", system-ui, sans-serif;
+  color: #f4f6ee;
+  text-shadow: 1px 1px 0 #181c18;
+  background: #525951;
+  border: 2px solid #101310;
+  box-shadow: inset 1.5px 1.5px #7f897d, inset -1.5px -1.5px #2e332d;
+  white-space: nowrap;
+}
+.mc-file:hover .mc-file-btn { background: #626b61; color: #ffffb2; }
+.mc-file .mc-file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mc-file.has-file .mc-file-name { color: #e2f2be; }
+.media-controls .mc-file { width: 195px; }
+.add-music-row .mc-file { width: 240px; }
 
 .toolbar, .zoom-bar, .btn-group, .map-actions, .map-readout { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .tool-sep { width: 2px; height: 20px; background: #454d44; margin: 0 2px; }

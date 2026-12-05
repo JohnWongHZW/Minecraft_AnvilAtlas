@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
+from i18n import tr
 from starter import prepare
 
 ROOT = Path(__file__).resolve().parent
@@ -21,15 +22,21 @@ def dump(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
 
 
-def bounds(config):
+def bounds(config, lang="zh"):
     poly = config.get("polygon", [])
     if len(poly) < 3 or not all(len(p) == 2 and all(type(i) == int for i in p) for p in poly):
-        raise ValueError("请先在俯视图上圈出闭合区域")
+        raise ValueError(tr(lang, "请先在俯视图上圈出闭合区域", "Please draw a closed crop boundary on the atlas first."))
     if abs(sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(poly, poly[1:] + poly[:1]))) < 8:
-        raise ValueError("选区过小，请重新圈选")
+        raise ValueError(tr(lang, "选区过小，请重新圈选", "Selected area is too small. Please draw a larger boundary."))
     low, high = config.get("height", [-64, 188])
     if not all(type(i) == int for i in (low, high)) or low < -64 or high > 320 or not 4 <= high - low <= 252 or (high - low) % 4:
-        raise ValueError("高度范围须在 -64 到 320 内，跨度为 4 的倍数，最大 252 格")
+        raise ValueError(
+            tr(
+                lang,
+                "高度范围须在 -64 到 320 内，跨度为 4 的倍数，最大 252 格",
+                "Height range must be within [-64, 320], with a span divisible by 4 and at most 252 blocks.",
+            )
+        )
     return {"polygon": poly, "height": [low, high]}
 
 
@@ -85,8 +92,8 @@ def _crop_overhead_image(wdir, w, polygon):
     return mask, map_info
 
 
-def convert(world, client, site, config, log):
-    crop = bounds(config)
+def convert(world, client, site, config, log, lang="zh"):
+    crop = bounds(config, lang=lang)
     with tempfile.TemporaryDirectory(dir=site.parent) as folder:
         job = Path(folder)
         dist = job / "dist"
@@ -102,17 +109,30 @@ def convert(world, client, site, config, log):
         }
 
         def run(script, *args):
-            subprocess.run([sys.executable, str(job / "tools" / script), *map(str, args)], env=env, check=True)
+            proc = subprocess.run(
+                [sys.executable, str(job / "tools" / script), *map(str, args)],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf8",
+                errors="replace",
+            )
+            if proc.returncode != 0:
+                if proc.stderr:
+                    sys.stderr.write(proc.stderr)
+                lines = [l.strip() for l in (proc.stderr or proc.stdout or "").splitlines() if l.strip()]
+                detail = lines[-1] if lines else f"{script} exited with code {proc.returncode}"
+                raise RuntimeError(tr(lang, f"转换步骤 {script} 失败：{detail}", f"Build step {script} failed: {detail}"))
 
-        log("正在解析方块数据并裁剪边界…")
+        log(tr(lang, "正在解析方块数据并裁剪边界…", "Parsing blocks and cropping world boundary..."))
         run("convert_world.py", world)
         assets = dist / "assets"
         w = json.loads((assets / "world/world.json").read_text(encoding="utf8"))
         if not w["tiles"]:
-            raise ValueError("选区内没有可显示的地形，请调整边界或高度范围")
-        log("正在生成近景方块模型与碰撞数据…")
+            raise ValueError(tr(lang, "选区内没有可显示的地形，请调整边界或高度范围", "No visible terrain in selection. Adjust boundary or height range."))
+        log(tr(lang, "正在生成近景方块模型与碰撞数据…", "Building close-range block models & collision shapes..."))
         run("state_export.py", world, client)
-        log("正在烘焙材质图集与俯视地图…")
+        log(tr(lang, "正在烘焙材质图集与俯视地图…", "Baking texture atlas and top-down map..."))
         cache_blocks = next(job.glob("anvil-atlas-*/blocks.json"))
         run("vanilla_assets.py", client, cache_blocks)
 
@@ -124,7 +144,7 @@ def convert(world, client, site, config, log):
         heights = np.frombuffer(gzip.decompress((wdir / "heights.bin.gz").read_bytes()), np.uint8).reshape(depth, width)
         zs, xs = np.where((np.asarray(mask) > 0) & (heights > 0))
         if not len(xs):
-            raise ValueError("选区内没有检测到地表方块")
+            raise ValueError(tr(lang, "选区内没有检测到地表方块", "No surface blocks detected inside the selected boundary."))
         near = np.argmin((xs - xs.mean()) ** 2 + (zs - zs.mean()) ** 2)
         x, z = xs[near], zs[near]
         data = dict(
@@ -137,7 +157,7 @@ def convert(world, client, site, config, log):
         dist.rename(site)
 
 
-def design(dist, config):
+def design(dist, config, lang="zh"):
     from course_export import write_courses
 
     assets = dist / "assets"
@@ -153,10 +173,10 @@ def design(dist, config):
     def check(p):
         x, y, z = [p[k] for k in ("x", "y", "z")]
         if not all(isinstance(i, (int, float)) and math.isfinite(i) for i in (x, y, z)):
-            raise ValueError("坐标必须为有效数字")
+            raise ValueError(tr(lang, "坐标必须为有效数字", "Coordinates must be valid numbers."))
         ix, iz = math.floor(x) - w["minX"], math.floor(z) - w["minZ"]
         if not (0 <= ix < w_width and 0 <= iz < w_depth and mask.getpixel((ix, iz))):
-            raise ValueError("点位位于裁剪范围外：" + str(p.get("name") or p.get("type") or ""))
+            raise ValueError(tr(lang, "点位位于裁剪范围外：", "Point is outside the cropped boundary: ") + str(p.get("name") or p.get("type") or ""))
 
     points = []
     for i, p in enumerate(config.get("landmarks", [])):
@@ -164,9 +184,9 @@ def design(dist, config):
         points.append(
             dict(
                 id=str(p.get("id") or f"place-{i}"),
-                name=str(p.get("name") or f"地点 {i + 1}"),
+                name=str(p.get("name") or tr(lang, f"地点 {i + 1}", f"Landmark {i + 1}")),
                 description=str(p.get("description", "")),
-                category="地点",
+                category=tr(lang, "地点", "Landmark"),
                 x=p["x"],
                 y=p["y"],
                 z=p["z"],
@@ -181,14 +201,14 @@ def design(dist, config):
     for c in courses:
         for p in c.get("points", []):
             check(p)
-    write_courses(dist, config)
+    write_courses(dist, config, lang=lang)
 
     page = dist / "index.html"
     s = page.read_text(encoding="utf8")
     page.write_text(
         re.sub(
             r"<title>.*?</title>",
-            lambda _: "<title>" + html.escape(str(config.get("title") or "世界实景")) + "</title>",
+            lambda _: "<title>" + html.escape(str(config.get("title") or tr(lang, "世界实景", "World Showcase"))) + "</title>",
             s,
             count=1,
         ),
@@ -196,7 +216,7 @@ def design(dist, config):
     )
 
 
-def package(site, output, config, selection, include_offline=True):
+def package(site, output, config, selection, include_offline=True, lang="zh"):
     from media import apply_media
 
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -204,11 +224,23 @@ def package(site, output, config, selection, include_offline=True):
         job = Path(t)
         dist = job / "dist"
         shutil.copytree(site, dist)
-        design(dist, config)
+        design(dist, config, lang=lang)
         apply_media(dist, selection)
         if include_offline:
             tools = job / "tools"
             tools.mkdir()
             shutil.copyfile(ROOT / "tools/offline.py", tools / "offline.py")
-            subprocess.run([sys.executable, str(tools / "offline.py")], check=True)
+            proc = subprocess.run(
+                [sys.executable, str(tools / "offline.py")],
+                capture_output=True,
+                text=True,
+                encoding="utf8",
+                errors="replace",
+            )
+            if proc.returncode != 0:
+                if proc.stderr:
+                    sys.stderr.write(proc.stderr)
+                lines = [l.strip() for l in (proc.stderr or proc.stdout or "").splitlines() if l.strip()]
+                detail = lines[-1] if lines else f"offline.py exited with code {proc.returncode}"
+                raise RuntimeError(tr(lang, f"离线包打包失败：{detail}", f"Offline bundle failed: {detail}"))
         dist.rename(output)

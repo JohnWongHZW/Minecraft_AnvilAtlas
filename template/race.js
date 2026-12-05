@@ -1,6 +1,7 @@
 import {axolotlModel,powderModel,material} from './vanilla-models.js';
 export {createSteve,prepareRaceTextures} from './vanilla-models.js';
 import {courses as COURSES} from './course-data.js';
+import {t} from './i18n.js';
 export const routeNames = COURSES.map(({id,name}) => [id,name]);
 
 const TAU = Math.PI * 2;
@@ -59,7 +60,7 @@ export function buildCourses(T, definitions=COURSES) {
       const tangent=(before||after).clone();
       if(before&&after)tangent.add(after);
       tangents.push(tangent.lengthSq()>1e-6?tangent.normalize():after.clone());
-      stops.push({name:point.name||({start:'起点',finish:'终点',checkpoint:'检查点 '+stops.length})[point.type],position,radius:point.radius});
+      stops.push({name:point.name||({start:t('startLabel'),finish:t('finishLabel'),checkpoint:t('checkpointLabel',{n:stops.length})})[point.type],position,radius:point.radius});
     }
     const lengths=legs.map(l=>l.length);
     return {...def,stops,legs,tangents,lengths,count:legs.length,length:Math.round(lengths.reduce((a,b)=>a+b,0))};
@@ -288,7 +289,7 @@ export function createRace({THREE:T, scene, landmarks, heightAt, notify = () => 
   }
   function start(id, position) {
     const selected = courses.find(c => c.id === id) || courses[0];
-    if (!selected) throw new Error('赛道地点数据不完整');
+    if (!selected) throw new Error(t('errCourseData'));
     course = selected;
     index = 1; elapsed = score = charges = collected = boostLeft = distanceDone = 0;
     nextNotice = -1; buttonDown = finished = newRecord = false;
@@ -335,7 +336,7 @@ export function createRace({THREE:T, scene, landmarks, heightAt, notify = () => 
     powders.count = outlines.count = 0;
     trail.reset();
     boostLeft = 0;
-    notify('抵达终点，完赛！','checkpoint');
+    notify(t('raceFinished'),'checkpoint');
   }
   function closestOnMotion(point, lengthSq) {
     const t = lengthSq > 0 ? Math.min(1,Math.max(0,offset.subVectors(point,prev).dot(segment)/lengthSq)) : 0;
@@ -347,9 +348,9 @@ export function createRace({THREE:T, scene, landmarks, heightAt, notify = () => 
     boostLeft = Math.max(0,boostLeft-dt);
     if (boost && !buttonDown && !boostLeft) {
       if (charges > 0) {
-        charges--; boostLeft = 2.6; notify('烟花点燃 · 加速！','boost');
+        charges--; boostLeft = 2.6; notify(t('raceBoost'),'boost');
       } else {
-        notify('收集 3 份火药即可装填烟花','emptyBoost');
+        notify(t('raceNeedPowder'),'emptyBoost');
       }
     }
     buttonDown = boost;
@@ -363,7 +364,7 @@ export function createRace({THREE:T, scene, landmarks, heightAt, notify = () => 
         position.copy(from); prev.copy(position);
         elapsed += 3; boostLeft = 0;
         trail.reset();
-        notify('撞击地形！返回上一检查点','crash',true);
+        notify(t('raceCrash'),'crash',true);
         return snapshot(position,heading.clone());
       }
     }
@@ -372,8 +373,8 @@ export function createRace({THREE:T, scene, landmarks, heightAt, notify = () => 
       if (item.taken || closestOnMotion(item.p,lengthSq).distanceToSquared(item.p) > item.radius * item.radius) continue;
       item.taken = true; collected++; score += 100;
       if (collected % 3 === 0) {
-        charges++; notify('火药 +100 分 · 已装填加速烟花','pickup');
-      } else notify('火药 +100 分','pickup');
+        charges++; notify(t('racePickupCharged'),'pickup');
+      } else notify(t('racePickup'),'pickup');
     }
     if (index === course.count) {
       closestOnMotion(to,lengthSq);
@@ -381,7 +382,7 @@ export function createRace({THREE:T, scene, landmarks, heightAt, notify = () => 
       if (nearest.distanceToSquared(to)<=radius*radius) {
         complete();
       } else if (nearest.distanceTo(to) < 36) {
-        warn('请靠近终点标记');
+        warn(t('raceNearFinish'));
       }
     } else {
       const d0 = offset.subVectors(prev,to).dot(normal);
@@ -391,13 +392,13 @@ export function createRace({THREE:T, scene, landmarks, heightAt, notify = () => 
         const radial = nearest.distanceTo(to);
         if (radial <= course.stops[index].radius) {
           distanceDone += course.lengths[index-1];
-          notify('检查点 ' + index + ' / ' + (course.count-1) + ' · ' + course.stops[index].name,'checkpoint');
+          notify(t('raceGatePassed',{i:index,n:course.count-1,name:course.stops[index].name}),'checkpoint');
           index++; presentLeg();
         } else if (radial < 170) {
-          warn('错过检查点！请返回目标位置','miss',true);
+          warn(t('raceMissed'),'miss',true);
         }
       } else if (d1 > course.stops[index].radius && position.distanceTo(to) > 50) {
-        warn('错过检查点！请返回目标位置','miss',true);
+        warn(t('raceMissed'),'miss',true);
       }
     }
     if (!finished) {

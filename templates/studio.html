@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'zh-CN' if default_lang == 'zh' else 'en' }}" data-default-lang="{{ default_lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Minecraft_AnvilAtlas · Java 存档转网页实景工坊</title>
+  <title>Minecraft_AnvilAtlas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23131612'/><rect x='2' y='2' width='12' height='4' fill='%236ea842'/><rect x='2' y='6' width='12' height='8' fill='%237c593c'/></svg>">
   <link rel="stylesheet" href="/static/studio.css">
 </head>
 <body>
@@ -12,13 +13,17 @@
       <b class="blockicon" aria-hidden="true"></b>
       <div>
         <h1>Minecraft_AnvilAtlas</h1>
-        <small>JAVA 存档转网页实景 · 可视化裁剪与地图工坊</small>
+        <small data-i18n="brandSub">JAVA 存档转网页实景 · 可视化裁剪与地图工坊</small>
       </div>
     </div>
     <div class="top-actions">
-      <button type="button" id="save" class="mc-btn">保存项目 JSON</button>
-      <label class="mc-btn file-trigger">载入项目 JSON<input type="file" id="load" accept=".json"></label>
-      <button type="button" id="tutorial" class="mc-btn gold">新手教程</button>
+      <div class="lang-switch" role="group" data-i18n-title="langSwitchTitle" title="切换界面语言">
+        <button type="button" class="mc-btn sm" data-lang-btn="zh">中文</button>
+        <button type="button" class="mc-btn sm" data-lang-btn="en">EN</button>
+      </div>
+      <button type="button" id="save" class="mc-btn" data-i18n="saveJson">保存项目 JSON</button>
+      <label class="mc-btn file-trigger"><span data-i18n="loadJson">载入项目 JSON</span><input type="file" id="load" accept=".json"></label>
+      <button type="button" id="tutorial" class="mc-btn gold" data-i18n="tutorial">新手教程</button>
     </div>
   </header>
 
@@ -30,12 +35,12 @@
       <section class="stage-bar">
         <div class="status-strip">
           <span class="dot" id="statusDot"></span>
-          <output id="status" role="status">请先在下方「1. 存档与环境」上传 Java 存档并生成俯视图</output>
+          <output id="status" role="status" data-i18n="statusInit">请先在下方「1. 存档与环境」上传 Java 存档并生成俯视图</output>
         </div>
-        <div class="layout-switch" role="group" aria-label="画布布局切换">
-          <button type="button" class="mc-btn sm active" data-layout="split">双屏联动</button>
-          <button type="button" class="mc-btn sm" data-layout="map">放大俯视图</button>
-          <button type="button" class="mc-btn sm" data-layout="view">放大 3D 实景</button>
+        <div class="layout-switch" role="group" data-i18n-aria="layoutAria" aria-label="画布布局切换">
+          <button type="button" class="mc-btn sm active" data-layout="split" data-i18n="layoutSplit">双屏联动</button>
+          <button type="button" class="mc-btn sm" data-layout="map" data-i18n="layoutMap">放大俯视图</button>
+          <button type="button" class="mc-btn sm" data-layout="view" data-i18n="layoutView">放大 3D 实景</button>
         </div>
       </section>
 
@@ -43,39 +48,39 @@
         <div class="mc-panel stage-card" id="mapCard">
           <div class="stage-head">
             <div class="toolbar" id="modes">
-              <button type="button" class="mc-btn sm" data-mode="pan" title="拖动平移画布">平移</button>
-              <button type="button" class="mc-btn sm active" data-mode="rect" title="拖动框选矩形边界">矩形</button>
-              <button type="button" class="mc-btn sm" data-mode="circle" title="从圆心拖动圆形边界">圆形</button>
-              <button type="button" class="mc-btn sm" data-mode="poly" title="依次点击顶点，点首点或双击闭合">多边形</button>
+              <button type="button" class="mc-btn sm" data-mode="pan" data-i18n="modePan" data-i18n-title="modePanTitle" title="拖动平移画布">平移</button>
+              <button type="button" class="mc-btn sm active" data-mode="rect" data-i18n="modeRect" data-i18n-title="modeRectTitle" title="拖动框选矩形边界">矩形</button>
+              <button type="button" class="mc-btn sm" data-mode="circle" data-i18n="modeCircle" data-i18n-title="modeCircleTitle" title="从圆心拖动圆形边界">圆形</button>
+              <button type="button" class="mc-btn sm" data-mode="poly" data-i18n="modePoly" data-i18n-title="modePolyTitle" title="依次点击顶点，点首点或双击闭合">多边形</button>
               <span class="tool-sep"></span>
-              <button type="button" class="mc-btn sm" data-mode="place" title="点击地图放置传送点">传送点</button>
-              <button type="button" class="mc-btn sm" data-mode="race" title="点击地图放置赛道点">赛道点</button>
+              <button type="button" class="mc-btn sm" data-mode="place" data-i18n="modePlace" data-i18n-title="modePlaceTitle" title="点击地图放置传送点">传送点</button>
+              <button type="button" class="mc-btn sm" data-mode="race" data-i18n="modeRace" data-i18n-title="modeRaceTitle" title="点击地图放置赛道点">赛道点</button>
             </div>
             <div class="zoom-bar">
-              <button type="button" id="minus" class="mc-btn sm" aria-label="缩小">−</button>
+              <button type="button" id="minus" class="mc-btn sm" data-i18n-aria="zoomOut" aria-label="缩小">−</button>
               <output id="zoom">100%</output>
-              <button type="button" id="plus" class="mc-btn sm" aria-label="放大">＋</button>
-              <button type="button" id="reset" class="mc-btn sm">复位</button>
+              <button type="button" id="plus" class="mc-btn sm" data-i18n-aria="zoomIn" aria-label="放大">＋</button>
+              <button type="button" id="reset" class="mc-btn sm" data-i18n="zoomReset">复位</button>
             </div>
           </div>
 
           <div class="chart">
             <canvas id="atlas" width="960" height="540"></canvas>
             <div id="empty">
-              <b>尚未加载世界俯视图</b>
-              <span>在下方「1. 存档与环境」选择 Java 存档 ZIP、世界目录或 .mca 文件，点击「自动生成俯视图」即可开始圈选。</span>
+              <b data-i18n="emptyMapTitle">尚未加载世界俯视图</b>
+              <span data-i18n="emptyMapDesc">在下方「1. 存档与环境」选择 Java 存档 ZIP、世界目录或 .mca 文件，点击「自动生成俯视图」即可开始圈选。</span>
             </div>
           </div>
 
           <div class="mapfoot">
             <div class="map-readout">
-              <span id="coords">滚轮缩放 · 切换「平移」可拖动视野</span>
+              <span id="coords" data-i18n="coordsDefault">滚轮缩放 · 切换「平移」可拖动视野</span>
               <span id="areaStat" class="area-pill" hidden></span>
             </div>
             <div class="map-actions">
-              <button type="button" id="closepoly" class="mc-btn sm">闭合多边形</button>
-              <button type="button" id="clearpoly" class="mc-btn sm">清空选区</button>
-              <button type="button" id="undo" class="mc-btn sm">撤销</button>
+              <button type="button" id="closepoly" class="mc-btn sm" data-i18n="closePoly">闭合多边形</button>
+              <button type="button" id="clearpoly" class="mc-btn sm" data-i18n="clearPoly">清空选区</button>
+              <button type="button" id="undo" class="mc-btn sm" data-i18n="undo">撤销</button>
             </div>
           </div>
           <div id="areaWarn" class="tip-box warn" hidden></div>
@@ -84,43 +89,43 @@
         <div class="mc-panel stage-card" id="viewCard">
           <div class="stage-head">
             <div class="stage-title">
-              <h3>在线实时 3D 预览</h3>
+              <h3 data-i18n="viewTitle">在线实时 3D 预览</h3>
             </div>
             <div class="btn-group">
-              <button type="button" class="mc-btn sm green" id="preview">转换选区并预览</button>
-              <button type="button" class="mc-btn sm" id="syncPreview" disabled title="秒级同步点位、赛道与媒体，无需重转地形">同步到预览</button>
-              <button type="button" class="mc-btn sm gold" id="quickTestRace" disabled hidden>试飞当前赛道</button>
+              <button type="button" class="mc-btn sm green" id="preview" data-i18n="btnPreview">转换选区并预览</button>
+              <button type="button" class="mc-btn sm" id="syncPreview" disabled data-i18n="btnSync" data-i18n-title="btnSyncTitle" title="秒级同步点位、赛道与媒体，无需重转地形">同步到预览</button>
+              <button type="button" class="mc-btn sm gold" id="quickTestRace" disabled hidden data-i18n="btnQuickRace">试飞当前赛道</button>
             </div>
           </div>
           <div class="viewer-shell">
-            <iframe title="转换后的世界 3D 实时预览" id="viewer" allow="fullscreen" allowfullscreen></iframe>
+            <iframe data-i18n-title="viewerIframeTitle" title="转换后的世界 3D 实时预览" id="viewer" allow="fullscreen" allowfullscreen></iframe>
             <div id="viewerPlaceholder" class="viewer-empty">
-              <b>实时 3D 实景预览区</b>
-              <span>在左侧圈出展示边界并填好客户端 JAR 后，点击上方「转换选区并预览」，即可在此处直接飞行、步行、按 M 测大地图或试飞赛道。</span>
+              <b data-i18n="viewerEmptyTitle">实时 3D 实景预览区</b>
+              <span data-i18n="viewerEmptyDesc">在左侧圈出展示边界并填好客户端 JAR 后，点击上方「转换选区并预览」，即可在此处直接飞行、步行、按 M 测大地图或试飞赛道。</span>
             </div>
           </div>
           <div class="viewer-foot">
-            <span><kbd>WASD</kbd> 移动 · <kbd>F</kbd> 步行/飞行 · <kbd>R</kbd> 加速 · <kbd>E</kbd> 开关门 · <kbd>M</kbd> 大地图 · <kbd>Esc</kbd> 设置</span>
+            <span data-i18n-html="viewerFootHtml"><kbd>WASD</kbd> 移动 · <kbd>F</kbd> 步行/飞行 · <kbd>R</kbd> 加速 · <kbd>E</kbd> 开关门 · <kbd>M</kbd> 大地图 · <kbd>Esc</kbd> 设置</span>
           </div>
         </div>
       </section>
 
       <!-- Minecraft-style Tabbed Control Deck -->
-      <nav class="tab-bar" id="tabBar" role="tablist" aria-label="编辑面板切换">
+      <nav class="tab-bar" id="tabBar" role="tablist" data-i18n-aria="tabBarAria" aria-label="编辑面板切换">
         <button type="button" role="tab" class="mc-tab active" data-tab="world" aria-selected="true">
-          <span class="tab-num" id="step1">1</span> 存档与环境 <em class="tab-tag req">必填</em>
+          <span class="tab-num" id="step1">1</span> <span data-i18n="tabWorld">存档与环境</span> <em class="tab-tag req" data-i18n="tagReq">必填</em>
         </button>
         <button type="button" role="tab" class="mc-tab" data-tab="places" aria-selected="false">
-          <span class="tab-num" id="step3">2</span> 传送点 <em class="tab-tag" id="placeBadge">0</em>
+          <span class="tab-num" id="step3">2</span> <span data-i18n="tabPlaces">传送点</span> <em class="tab-tag" id="placeBadge">0</em>
         </button>
         <button type="button" role="tab" class="mc-tab" data-tab="race" aria-selected="false">
-          <span class="tab-num" id="step4">3</span> 竞速赛道 <em class="tab-tag" id="raceBadge">可选</em>
+          <span class="tab-num" id="step4">3</span> <span data-i18n="tabRace">竞速赛道</span> <em class="tab-tag" id="raceBadge" data-i18n="tagOpt">可选</em>
         </button>
         <button type="button" role="tab" class="mc-tab" data-tab="media" aria-selected="false">
-          <span class="tab-num" id="step5">4</span> 声音与贴图 <em class="tab-tag">可选</em>
+          <span class="tab-num" id="step5">4</span> <span data-i18n="tabMedia">声音与贴图</span> <em class="tab-tag" data-i18n="tagOpt">可选</em>
         </button>
         <button type="button" role="tab" class="mc-tab" data-tab="export" aria-selected="false">
-          <span class="tab-num" id="step6">5</span> 导出静态网页
+          <span class="tab-num" id="step6">5</span> <span data-i18n="tabExport">导出静态网页</span>
         </button>
       </nav>
 
@@ -128,54 +133,62 @@
       <section class="mc-panel tab-pane" data-pane="world">
         <div class="two-col">
           <div class="sub-box">
-            <h4>导入 Minecraft Java 存档</h4>
+            <h4 data-i18n="importTitle">导入 Minecraft Java 存档</h4>
             <label>
-              <span>网页标题</span>
-              <input id="title" value="我的世界实景" placeholder="例如：方块校园 · 实景浏览">
+              <span data-i18n="webTitleLabel">网页标题</span>
+              <input id="title" value="" data-i18n-placeholder="webTitlePlaceholder" placeholder="例如：方块校园 · 实景浏览">
             </label>
             <div class="upload-pair">
               <label>
-                <span>选择存档 ZIP 或 .mca 区域文件</span>
-                <input id="world" multiple type="file" accept=".zip,.mcworld,.mca,.mcr,.schem,.schematic,.litematic,.nbt">
+                <span data-i18n="pickZipLabel">选择存档 ZIP 或 .mca 区域文件</span>
+                <span class="mc-file" id="worldFileBox">
+                  <span class="mc-file-btn" data-i18n="chooseFile">选择文件</span>
+                  <span class="mc-file-name" id="worldFileName" data-i18n="noFileSelected">未选择任何文件</span>
+                  <input id="world" multiple type="file" accept=".zip,.mcworld,.mca,.mcr,.schem,.schematic,.litematic,.nbt">
+                </span>
               </label>
               <label>
-                <span>或选择整个 Java 世界文件夹</span>
-                <input id="folder" type="file" webkitdirectory multiple>
+                <span data-i18n="pickFolderLabel">或选择整个 Java 世界文件夹</span>
+                <span class="mc-file" id="folderFileBox">
+                  <span class="mc-file-btn" data-i18n="chooseFolder">选择目录</span>
+                  <span class="mc-file-name" id="folderFileName" data-i18n="noFileSelected">未选择任何文件</span>
+                  <input id="folder" type="file" webkitdirectory multiple>
+                </span>
               </label>
             </div>
-            <div class="tip-box warn">
+            <div class="tip-box warn" data-i18n-html="sizeTipHtml">
               <strong>体量建议：</strong>请先备份原存档，并尽量只包含要在线展示的核心区域（推荐 2000×2000 格以内）。存档越大，俯视图扫描和近景模型生成越耗时。
             </div>
             <div class="action-row">
-              <button type="button" id="survey" class="mc-btn green">自动生成俯视图</button>
+              <button type="button" id="survey" class="mc-btn green" data-i18n="btnSurvey">自动生成俯视图</button>
               <div id="surveyMeta" class="meta-inline" hidden></div>
             </div>
           </div>
 
           <div class="sub-box">
-            <h4>客户端材质与高度范围</h4>
+            <h4 data-i18n="clientTitle">客户端材质与高度范围</h4>
             <label>
-              <span>本机 Minecraft Java 客户端 JAR 路径</span>
-              <input id="client" placeholder="例如：…/.minecraft/versions/1.21.11/1.21.11.jar">
+              <span data-i18n="clientLabel">本机 Minecraft Java 客户端 JAR 路径</span>
+              <input id="client" data-i18n-placeholder="clientPlaceholder" placeholder="例如：…/.minecraft/versions/1.21.11/1.21.11.jar">
             </label>
             <div id="clientPickWrap" class="client-pick" hidden>
               <label>
-                <span>已自动检测到本机客户端（点击快捷填入）</span>
+                <span data-i18n="clientPickLabel">已自动检测到本机客户端（点击快捷填入）</span>
                 <select id="clientSelect"></select>
               </label>
             </div>
-            <p class="field-hint">用于提取原版方块模型、贴图与原版交互音效（按钮、开关门、脚步声）；支持现代 Java 1.20+ 客户端（推荐 1.21.11）。</p>
+            <p class="field-hint" data-i18n="clientHint">用于提取原版方块模型、贴图与原版交互音效（按钮、开关门、脚步声）；支持现代 Java 1.20+ 客户端（推荐 1.21.11）。</p>
 
-            <label><span>转换高度范围（Y 轴：下界含，上界不含，跨度须为 4 的倍数且 ≤ 252 格）</span></label>
+            <label><span data-i18n="heightRangeLabel">转换高度范围（Y 轴：下界含，上界不含，跨度须为 4 的倍数且 ≤ 252 格）</span></label>
             <div class="pair">
-              <input aria-label="最低高度" id="low" type="number" step="4" value="-64">
-              <span class="pair-sep">至</span>
-              <input aria-label="最高高度" id="high" type="number" step="4" value="188">
+              <input data-i18n-aria="heightLowAria" aria-label="最低高度" id="low" type="number" step="4" value="-64">
+              <span class="pair-sep" data-i18n="heightTo">至</span>
+              <input data-i18n-aria="heightHighAria" aria-label="最高高度" id="high" type="number" step="4" value="188">
             </div>
             <div class="preset-row">
-              <button type="button" class="mini-btn" data-height="-64,188">标准主世界 (-64~188)</button>
-              <button type="button" class="mini-btn" data-height="-20,124">常见建筑 (-20~124)</button>
-              <button type="button" class="mini-btn" data-height="0,128">超平坦 (0~128)</button>
+              <button type="button" class="mini-btn" data-height="-64,188" data-i18n="presetOverworld">标准主世界 (-64~188)</button>
+              <button type="button" class="mini-btn" data-height="-20,124" data-i18n="presetBuild">常见建筑 (-20~124)</button>
+              <button type="button" class="mini-btn" data-height="0,128" data-i18n="presetFlat">超平坦 (0~128)</button>
             </div>
           </div>
         </div>
@@ -185,12 +198,12 @@
       <section class="mc-panel tab-pane" data-pane="places" hidden>
         <div class="panel-head">
           <div>
-            <h3>传送点管理 <span class="badge opt">可选</span></h3>
-            <p class="sub">如果只需要把存档转成网页自由浏览，可以直接跳过。需要建筑导览时，点击上方「传送点」工具在俯视图点选位置，填写 Y 高度、名称和简介，点「实景测试」立即在右上角 3D 预览窗查看落点。</p>
+            <h3><span data-i18n="placesTitle">传送点管理</span> <span class="badge opt" data-i18n="tagOpt">可选</span></h3>
+            <p class="sub" data-i18n="placesSub">如果只需要把存档转成网页自由浏览，可以直接跳过。需要建筑导览时，点击上方「传送点」工具在俯视图点选位置，填写 Y 高度、名称和简介，点「实景测试」立即在右上角 3D 预览窗查看落点。</p>
           </div>
           <div class="btn-group">
-            <button type="button" class="mc-btn sm" id="enterPlaceMode">在俯视图上放传送点</button>
-            <span class="count-pill" id="placeCount">0 个传送点</span>
+            <button type="button" class="mc-btn sm" id="enterPlaceMode" data-i18n="enterPlaceMode">在俯视图上放传送点</button>
+            <span class="count-pill" id="placeCount">0</span>
           </div>
         </div>
         <div id="places" class="item-list"></div>
@@ -200,33 +213,33 @@
       <section class="mc-panel tab-pane" data-pane="race" hidden>
         <div class="panel-head">
           <div>
-            <h3>飞行竞速赛道编排 <span class="badge opt">可选</span></h3>
-            <p class="sub">勾选启用并制作至少一条赛道后，导出网页的右下角会自动显示「切换到竞速模式」按钮；不勾选则只导出纯净观光实景。</p>
+            <h3><span data-i18n="raceTitle">飞行竞速赛道编排</span> <span class="badge opt" data-i18n="tagOpt">可选</span></h3>
+            <p class="sub" data-i18n="raceSub">勾选启用并制作至少一条赛道后，导出网页的右下角会自动显示「切换到竞速模式」按钮；不勾选则只导出纯净观光实景。</p>
           </div>
-          <label class="mc-check"><input id="racing" type="checkbox"> 启用飞行竞速模式</label>
+          <label class="mc-check"><input id="racing" type="checkbox"> <span data-i18n="enableRace">启用飞行竞速模式</span></label>
         </div>
 
         <div id="racebox" hidden>
           <div class="toolbar race-bar">
-            <select id="route" aria-label="当前编辑的赛道"></select>
-            <button type="button" id="newroute" class="mc-btn sm">新建赛道</button>
-            <button type="button" id="renameroute" class="mc-btn sm">重命名</button>
-            <button type="button" id="autoroute" class="mc-btn sm green">智能自动设计赛道</button>
-            <button type="button" id="testrace" class="mc-btn sm gold">在预览中试飞</button>
-            <button type="button" id="delroute" class="mc-btn sm danger">删除本条</button>
+            <select id="route" data-i18n-aria="routeSelectAria" aria-label="当前编辑的赛道"></select>
+            <button type="button" id="newroute" class="mc-btn sm" data-i18n="newRoute">新建赛道</button>
+            <button type="button" id="renameroute" class="mc-btn sm" data-i18n="renameRoute">重命名</button>
+            <button type="button" id="autoroute" class="mc-btn sm green" data-i18n="autoRoute">智能自动设计赛道</button>
+            <button type="button" id="testrace" class="mc-btn sm gold" data-i18n="testRace">在预览中试飞</button>
+            <button type="button" id="delroute" class="mc-btn sm danger" data-i18n="delRoute">删除本条</button>
           </div>
           <div class="toolbar race-subbar">
             <label class="inline-field">
-              <span>在俯视图放置的点位类型：</span>
+              <span data-i18n="kindLabel">在俯视图放置的点位类型：</span>
               <select id="kind">
-                <option value="start">起点（首点）</option>
-                <option value="checkpoint" selected>检查点（必须穿过）</option>
-                <option value="powder">火药点（积分与加速）</option>
-                <option value="finish">终点（末点）</option>
+                <option value="start" data-i18n="kindStartOpt">起点（首点）</option>
+                <option value="checkpoint" selected data-i18n="kindCheckpointOpt">检查点（必须穿过）</option>
+                <option value="powder" data-i18n="kindPowderOpt">火药点（积分与加速）</option>
+                <option value="finish" data-i18n="kindFinishOpt">终点（末点）</option>
               </select>
             </label>
-            <button type="button" class="mc-btn sm" id="enterRaceMode">在俯视图上放赛道点</button>
-            <span class="field-hint">列表自上而下就是飞行顺序；自动生成的赛道同样可以逐点修改坐标、判定范围或插入火药点。</span>
+            <button type="button" class="mc-btn sm" id="enterRaceMode" data-i18n="enterRaceMode">在俯视图上放赛道点</button>
+            <span class="field-hint" data-i18n="raceHint">列表自上而下就是飞行顺序；自动生成的赛道同样可以逐点修改坐标、判定范围或插入火药点。</span>
           </div>
           <output id="warnings" class="warn-panel" hidden></output>
           <div id="points" class="item-list"></div>
@@ -237,8 +250,8 @@
       <section class="mc-panel tab-pane" data-pane="media" hidden>
         <div class="panel-head">
           <div>
-            <h3>声音与贴图自定义 <span class="badge opt">可选</span></h3>
-            <p class="sub">仅开放自定义背景音乐、世界边界提示音、竞速比赛音效，以及检查点/终点贴图。按钮点击、开关门、脚步声会自动保留 Minecraft 原汁原味的交互音效；火药及金色描边保持固定。</p>
+            <h3><span data-i18n="mediaTitle">声音与贴图自定义</span> <span class="badge opt" data-i18n="tagOpt">可选</span></h3>
+            <p class="sub" data-i18n="mediaSub">仅开放自定义背景音乐、世界边界提示音、竞速比赛音效，以及检查点/终点贴图。按钮点击、开关门、脚步声会自动保留 Minecraft 原汁原味的交互音效；火药及金色描边保持固定。</p>
           </div>
         </div>
         <div id="media-editor"></div>
@@ -248,23 +261,23 @@
       <section class="mc-panel tab-pane" data-pane="export" hidden>
         <div class="panel-head">
           <div>
-            <h3>导出静态网页</h3>
-            <p class="sub">导出的 <code>index.html</code> 默认直接进入观光实景（无多余大厅首页）。将生成的版本目录整体部署到静态网站或官网子目录即可上线。</p>
+            <h3 data-i18n="exportTitle">导出静态网页</h3>
+            <p class="sub" data-i18n-html="exportSubHtml">导出的 <code>index.html</code> 默认直接进入观光实景（无多余大厅首页）。将生成的版本目录整体部署到静态网站或官网子目录即可上线。</p>
           </div>
         </div>
         <div class="summary-cards" id="exportSummary"></div>
         <div class="export-grid">
           <label>
-            <span>输出父目录（每次导出自动新建带时间戳的版本目录）</span>
+            <span data-i18n="outputLabel">输出父目录（每次导出自动新建带时间戳的版本目录）</span>
             <input id="output" value="../world-releases">
           </label>
           <label class="mc-check export-opt">
             <input id="includeOffline" type="checkbox" checked>
-            <span>同时打包离线双击支持（生成 <code>offline.js</code>，本地双击 <code>index.html</code> 即可打开；仅用于网站在线托管时取消勾选可减少约一半体积）</span>
+            <span data-i18n-html="offlineOptHtml">同时打包离线双击支持（生成 <code>offline.js</code>，本地双击 <code>index.html</code> 即可打开；仅用于网站在线托管时取消勾选可减少约一半体积）</span>
           </label>
         </div>
         <div class="export-actions">
-          <button type="button" class="mc-btn green lg" id="export">导出静态网页</button>
+          <button type="button" class="mc-btn green lg" id="export" data-i18n="btnExport">导出静态网页</button>
           <output id="result" class="result-box"></output>
         </div>
       </section>
@@ -273,28 +286,28 @@
 
   <dialog id="guide" class="mc-dialog">
     <div class="dialog-head">
-      <h2>Minecraft_AnvilAtlas 新手使用教程</h2>
-      <button type="button" id="dismissTop" class="mc-btn sm">关闭</button>
+      <h2 data-i18n="guideTitle">Minecraft_AnvilAtlas 新手使用教程</h2>
+      <button type="button" id="dismissTop" class="mc-btn sm" data-i18n="guideClose">关闭</button>
     </div>
     <div class="guide-grid">
       <article class="guide-card">
-        <h4>第 1 步：上传 Java 存档生成俯视图</h4>
-        <p>在「1. 存档与环境」选择 <strong>Java 世界目录</strong>、<strong>世界 ZIP</strong> 或 <code>region/r.X.Z.mca</code> 文件，点击「自动生成俯视图」。基岩版 <code>.mcworld</code> 可先用 Chunker 转为 Java 存档；<code>.schem</code> / <code>.litematic</code> 蓝图请先放进世界并保存。</p>
+        <h4 data-i18n="guide1Title">第 1 步：上传 Java 存档生成俯视图</h4>
+        <p data-i18n-html="guide1Html">在「1. 存档与环境」选择 <strong>Java 世界目录</strong>、<strong>世界 ZIP</strong> 或 <code>region/r.X.Z.mca</code> 文件，点击「自动生成俯视图」。基岩版 <code>.mcworld</code> 可先用 Chunker 转为 Java 存档；<code>.schem</code> / <code>.litematic</code> 蓝图请先放进世界并保存。</p>
       </article>
       <article class="guide-card">
-        <h4>第 2 步：左图圈选，右屏实时 3D 预览</h4>
-        <p>用<strong>矩形</strong>、<strong>圆形</strong>或<strong>多边形</strong>圈出展示区域（多边形点首点或双击闭合），框外区块会被裁掉并自动设为空气墙。填好本机 Java 客户端 JAR 路径后点右上「转换选区并预览」，即可直接在右侧窗口 3D 飞行验收。</p>
+        <h4 data-i18n="guide2Title">第 2 步：左图圈选，右屏实时 3D 预览</h4>
+        <p data-i18n-html="guide2Html">用<strong>矩形</strong>、<strong>圆形</strong>或<strong>多边形</strong>圈出展示区域（多边形点首点或双击闭合），框外区块会被裁掉并自动设为空气墙。填好本机 Java 客户端 JAR 路径后点右上「转换选区并预览」，即可直接在右侧窗口 3D 飞行验收。</p>
       </article>
       <article class="guide-card">
-        <h4>第 3 步：按需添加传送点与竞速赛道</h4>
-        <p><strong>这两步均为可选。</strong>切换到「传送点」或「竞速赛道」页签后，在上方左图点选位置，右侧 3D 预览会实时显示标点；可点「实景测试」立即飞过去核对视角，也可点「试飞当前赛道」当场试飞。</p>
+        <h4 data-i18n="guide3Title">第 3 步：按需添加传送点与竞速赛道</h4>
+        <p data-i18n-html="guide3Html"><strong>这两步均为可选。</strong>切换到「传送点」或「竞速赛道」页签后，在上方左图点选位置，右侧 3D 预览会实时显示标点；可点「实景测试」立即飞过去核对视角，也可点「试飞当前赛道」当场试飞。</p>
       </article>
       <article class="guide-card">
-        <h4>第 4 步：自定义音效贴图与增量更新</h4>
-        <p>在「声音与贴图」可用 MC 风格播放器试听并替换背景音乐、边界提示音、竞速音效和检查点/终点贴图（开关门与脚步自动保留 MC 原版音效）。记得点顶部<strong>「保存项目 JSON」</strong>，下次地图更新时载入 JSON 即可零重复劳动重新构建！</p>
+        <h4 data-i18n="guide4Title">第 4 步：自定义音效贴图与增量更新</h4>
+        <p data-i18n-html="guide4Html">在「声音与贴图」可用 MC 风格播放器试听并替换背景音乐、边界提示音、竞速音效和检查点/终点贴图（开关门与脚步自动保留 MC 原版音效）。记得点顶部<strong>「保存项目 JSON」</strong>，下次地图更新时载入 JSON 即可零重复劳动重新构建！</p>
       </article>
     </div>
-    <div class="guide-keys">
+    <div class="guide-keys" data-i18n-html="guideKeysHtml">
       <strong>3D 预览常用按键：</strong>
       <span><kbd>WASD</kbd> 移动</span>
       <span><kbd>F</kbd> 步行 / 飞行</span>
@@ -306,10 +319,11 @@
       <span><kbd>Esc</kbd> 暂停 / 设置</span>
     </div>
     <div class="dialog-foot">
-      <button type="button" id="dismiss" class="mc-btn green">明白了，开始制作</button>
+      <button type="button" id="dismiss" class="mc-btn green" data-i18n="guideStart">明白了，开始制作</button>
     </div>
   </dialog>
 
+  <script src="/static/i18n.js"></script>
   <script src="/static/media.js"></script>
   <script src="/static/editor.js"></script>
 </body>

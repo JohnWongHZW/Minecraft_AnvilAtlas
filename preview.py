@@ -7,9 +7,10 @@ from PIL import Image, ImageDraw
 import numpy as np
 from tools.anvil import read_chunk, unpack
 from tools.block_colors import appearance
+from i18n import tr
 
 
-def survey(stream):
+def survey(stream, lang="zh"):
     regions = {}
     chunk_count = 0
     with ZipFile(stream) as z:
@@ -18,7 +19,7 @@ def survey(stream):
             if m and not any(d in n for d in ("DIM-1/", "DIM1/", "the_end/", "the_nether/")):
                 regions[tuple(map(int, m.groups()))] = n
         if not regions:
-            raise ValueError("未找到 Java 主世界 region 数据")
+            raise ValueError(tr(lang, "未找到 Java 主世界 region 数据", "No Java overworld region data found."))
         x0 = min(x for x, _ in regions) * 512
         z0 = min(z for _, z in regions) * 512
         x1 = (max(x for x, _ in regions) + 1) * 512

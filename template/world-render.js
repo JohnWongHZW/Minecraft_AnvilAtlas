@@ -4,10 +4,11 @@ import {createStateStore} from './block-store.js';
 import {createBlockScene} from './block-scene.js';
 import {createBodyMotion} from './body-motion.js';
 import {asset} from './assets.js';
+import {t} from './i18n.js';
 
 async function resource(path) {
     const result = await fetch(asset('assets/world/'+path));
-    if (!result.ok) throw new Error(`世界地图资源加载失败 (${result.status}, ${path})`);
+    if (!result.ok) throw new Error(t('errWorldRes',{status:result.status,path}));
     return result;
 }
 
@@ -65,7 +66,7 @@ export async function loadWorld(THREE, scene, onProgress = () => {}) {
     const heights = await unpacked('heights.bin.gz');
     const width = maxX - minX;
     const depth = maxZ - minZ;
-    if (heights.length !== width*depth) throw new Error('地图高度文件不完整');
+    if (heights.length !== width*depth) throw new Error(t('errHeightFile'));
     const mask = new THREE.DataTexture(new Uint8Array(width*depth/64),width/16,depth/16,THREE.RGBAFormat);
     mask.needsUpdate=true;
     const uniforms = {
@@ -117,7 +118,7 @@ export async function loadWorld(THREE, scene, onProgress = () => {}) {
     }
     async function prepareVisit(x,y,z){
         await startStreaming();
-        await loadDetail();if(!closeScene)throw Error('附近方块模型尚未就绪，请稍后重试');
+        await loadDetail();if(!closeScene)throw Error(t('errDetailNotReady'));
         await closeScene.readyAt(x,z,y,1)
     }
     function update(x,z,range,y,camera,mode,detail,spareMs=0){

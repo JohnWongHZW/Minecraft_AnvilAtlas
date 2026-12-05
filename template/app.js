@@ -5,13 +5,17 @@ import {buildFlight,formatTime} from './flight.js';
 import {routeNames} from './race.js';
 import {bindMap} from './map-controls.js';
 import {asset} from './assets.js';
+import {t,setLangPreference,getLangPreference} from './i18n.js';
 
 const $=id=>document.getElementById(id);
 const storePrefix='anvilAtlas.'+(location.pathname||'world')+'.';
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(storePrefix+key))??fallback}catch{return fallback}}
 function save(key,val){try{localStorage.setItem(storePrefix+key,JSON.stringify(val))}catch{}}
-const settings=Object.assign({music:.38,sfx:.72,muted:false,distance:1450,quality:'auto',sensitivity:1,intro:false,stats:false,time:15.5},read('settings',{}));
+const settings=Object.assign({music:.38,sfx:.72,muted:false,distance:1450,quality:'auto',sensitivity:1,intro:false,stats:false,time:15.5,lang:'auto'},read('settings',{}));
 if(![0,30,60,120].includes(settings.fpsLimit))settings.fpsLimit=60;
+const urlLang=new URLSearchParams(location.search).get('lang');
+setLangPreference((urlLang==='zh'||urlLang==='en')?urlLang:(settings.lang||'auto'));
+
 const visited=new Set(read('visited',[])),history=read('flights',[]);
 let flight=null,building=null,data=null,dataLoading=null,panelID='',toastTimer=0,busy=false,lastFocus=null,selected=null,fromPause=false;
 const content=$('panelContent'),deck=$('backdrop');
@@ -24,10 +28,21 @@ function sync(){
  if(btn){btn.firstElementChild.dataset.i=settings.muted?'muted':'volume';btn.setAttribute('aria-pressed',String(settings.muted));icons(btn)}
  save('settings',settings);
 }
+function refreshLanguage(){
+ $('switchMode').textContent=flight?.mode==='race'?t('switchToTour'):t('switchToRace');
+ flight?.refreshLabels?.();
+ if(panelID==='settings')settingsPanel();
+ else if(panelID==='pause')pausePanel();
+ else if(panelID==='help')help();
+ else if(panelID==='time')panel('time',t('timeTitle'),'TIME OF DAY',timeControls());
+ else if(panelID==='records')records();
+ else if(panelID==='routes')routes();
+ else if(panelID==='map')mapPanel();
+}
 function notify(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').classList.add('on');toastTimer=setTimeout(()=>$('toast').classList.remove('on'),2450)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function readAsset(name){
- const r=await fetch(asset('assets/'+name+'.json'));if(!r.ok)throw Error('未能读取世界资料');return r.json();
+ const r=await fetch(asset('assets/'+name+'.json'));if(!r.ok)throw Error(t('errReadData'));return r.json();
 }
 async function getData(){
  if(data)return data;
@@ -38,10 +53,10 @@ function loading(txt,p){$('loader').hidden=false;$('loadingText').textContent=tx
 async function engine(){
  if(flight)return flight;
  if(!building)building=(async()=>{
-  loading('正在载入世界地图',.05);
+  loading(t('loadingWorld'),.05);
   try{
    flight=await buildFlight({
-    data:await getData(),settings,progress:p=>loading('正在载入世界地图',p),notify,sound:t=>audio.play(t),
+    data:await getData(),settings,progress:p=>loading(t('loadingWorld'),p),notify,sound:t0=>audio.play(t0),
     onArea:p=>{if(p?.id&&!visited.has(p.id)){visited.add(p.id);save('visited',[...visited])}},
     onFinish:finish,onError:m=>{showFallback(m);notify(m)}
    });
@@ -68,7 +83,7 @@ function close(){
  if(fromPause&&panelID!=='pause'){fromPause=false;pausePanel();return}
  hide();fromPause=false;
 }
-function showFallback(msg='世界实景已暂停'){
+function showFallback(msg=t('fallbackTitle')){
  fromPause=false;flight?.stop();hide(false);
  $('fallbackTitle').textContent=msg;
  $('lobby').hidden=false;$('game').hidden=true;$('toast').classList.remove('on');
@@ -83,85 +98,87 @@ async function orientMobile(force=false){
 }
 function enter(){fromPause=false;hide(false);$('lobby').hidden=true;$('game').hidden=false;audio.start()}
 async function startTour(point){
- $('switchMode').textContent='切换到竞速模式';
+ $('switchMode').textContent=t('switchToRace');
  if(window.parent===window)orientMobile();
  const e=await engine();enter();
- const timer=setTimeout(()=>loading('正在载入附近方块',.7),220);
- try{await e.startTour(point);if(point)notify('已传送至 '+point.name)}catch(error){showFallback('载入失败，请重试');throw error}finally{clearTimeout(timer);$('loader').hidden=true}
+ const timer=setTimeout(()=>loading(t('loadingBlocks'),.7),220);
+ try{await e.startTour(point);if(point)notify(t('teleportedTo',{name:point.name}))}catch(error){showFallback(t('errLoadRetry'));throw error}finally{clearTimeout(timer);$('loader').hidden=true}
 }
 async function goToPlace(){
  if(!selected||flight?.mode==='race')return;
  if(flight?.mode!=='tour')return startTour(selected);
- const timer=setTimeout(()=>loading('正在载入 '+selected.name,.7),220);
- try{await flight.teleport(selected);fromPause=false;hide();notify('已传送至 '+selected.name)}finally{clearTimeout(timer);$('loader').hidden=true}
+ const timer=setTimeout(()=>loading(t('loadingPlace',{name:selected.name}),.7),220);
+ try{await flight.teleport(selected);fromPause=false;hide();notify(t('teleportedTo',{name:selected.name}))}finally{clearTimeout(timer);$('loader').hidden=true}
 }
 function pausePanel(){
  if(!flight?.mode)return;fromPause=false;
  const isRace=flight.mode==='race';
- const recordBtn=routeNames.length?'<button class="secondary" data-action="records">飞行记录</button>':'';
- panel('pause','浏览暂停','PAUSED',
-  '<button class="primary widebtn" data-action="close">继续游览</button><div class="row-buttons">'
-  +'<button class="secondary" data-action="settings">游戏设置</button>'
-  +'<button class="secondary" data-action="help">操作指南</button>'
+ const recordBtn=routeNames.length?'<button class="secondary" data-action="records">'+esc(t('records'))+'</button>':'';
+ panel('pause',t('pauseTitle'),'PAUSED',
+  '<button class="primary widebtn" data-action="close">'+esc(t('continueTour'))+'</button><div class="row-buttons">'
+  +'<button class="secondary" data-action="settings">'+esc(t('settingsTitle'))+'</button>'
+  +'<button class="secondary" data-action="help">'+esc(t('helpTitle'))+'</button>'
   +recordBtn
-  +'<button class="secondary" data-action="home">'+(isRace?'返回观光':'回到出生点')+'</button></div>');
+  +'<button class="secondary" data-action="home">'+esc(isRace?t('backToTour'):t('backToSpawn'))+'</button></div>');
 }
 async function routes(){
  routeList??=(await readAsset('routes')).routes;
- panel('routes','选择竞速赛道','ELYTRA RACING',
-  '<p class="dialog-msg">依次穿过所有检查点并抵达终点。每收集 3 份火药可按 Shift 燃放烟花加速。</p>'
-  +routeList.map((r,i)=>'<button class="route" data-route="'+esc(r.id)+'"><span class="route-index">'+String(i+1).padStart(2,'0')+'</span><span><strong>'+esc(r.name)+'</strong><small>'+esc(r.subtitle)+'</small><small>'+r.length+' 格 · '+(r.count-1)+' 个检查点 + 终点</small></span><i data-i="arrow"></i></button>').join('')
-  +'<div class="row-buttons"><button class="secondary" data-action="records">查看飞行记录</button></div>');
+ panel('routes',t('routesTitle'),'ELYTRA RACING',
+  '<p class="dialog-msg">'+esc(t('routesDesc'))+'</p>'
+  +routeList.map((r,i)=>'<button class="route" data-route="'+esc(r.id)+'"><span class="route-index">'+String(i+1).padStart(2,'0')+'</span><span><strong>'+esc(r.name)+'</strong><small>'+esc(t('routeDefaultSub'))+'</small><small>'+esc(t('routeMeta',{len:r.length,gates:r.count-1}))+'</small></span><i data-i="arrow"></i></button>').join('')
+  +'<div class="row-buttons"><button class="secondary" data-action="records">'+esc(t('viewRecords'))+'</button></div>');
 }
 async function startRace(id){
- $('switchMode').textContent='切换到观光模式';
+ $('switchMode').textContent=t('switchToTour');
  if(window.parent===window)orientMobile();
  const e=await engine();enter();await e.startRace(id);
- notify('自动滑翔已开启 · 拖动画面或按 A / D 转向');
+ notify(t('raceAutoGlide'));
 }
 function finish(rs,id){
  const route=(routeNames.find(r=>r[0]===id)||[id,id])[1];
  history.unshift({route,id,time:rs.time,score:rs.score,date:Date.now()});history.splice(15);save('flights',history);
- panel('finish',rs.newRecord?'新的个人纪录！':'赛道完成','RACE COMPLETE',
-  '<p class="dialog-msg">'+esc(route)+' · 已抵达终点</p>'
-  +'<div class="statrow"><span>完赛用时</span><b>'+formatTime(rs.time)+'</b></div>'
-  +'<div class="statrow"><span>火药积分</span><b>'+rs.score+'</b></div>'
-  +'<div class="statrow"><span>个人最佳</span><b>'+formatTime(rs.best)+'</b></div>'
-  +'<div class="row-buttons"><button class="primary" data-route="'+esc(id)+'">再飞一次</button><button class="secondary" data-action="home">返回观光</button></div>');
+ panel('finish',rs.newRecord?t('finishNewRecord'):t('finishTitle'),'RACE COMPLETE',
+  '<p class="dialog-msg">'+esc(t('finishSub',{route}))+'</p>'
+  +'<div class="statrow"><span>'+esc(t('statTime'))+'</span><b>'+formatTime(rs.time)+'</b></div>'
+  +'<div class="statrow"><span>'+esc(t('statScore'))+'</span><b>'+rs.score+'</b></div>'
+  +'<div class="statrow"><span>'+esc(t('statBest'))+'</span><b>'+formatTime(rs.best)+'</b></div>'
+  +'<div class="row-buttons"><button class="primary" data-route="'+esc(id)+'">'+esc(t('flyAgain'))+'</button><button class="secondary" data-action="home">'+esc(t('backToTour'))+'</button></div>');
 }
 function records(){
  const rows=routeNames.map(([id,n])=>{
   let best=null;try{const v=Number(localStorage.getItem(storePrefix+'race.v1.'+id));if(v>0)best=v}catch{}
-  return '<div class="statrow"><span>'+esc(n)+'</span><b>'+(best?formatTime(best):'尚未完赛')+'</b></div>';
+  return '<div class="statrow"><span>'+esc(n)+'</span><b>'+(best?formatTime(best):esc(t('notFinished')))+'</b></div>';
  }).join('');
- panel('records','飞行记录','FLIGHT LOG',
-  '<p class="dialog-msg">已探访 '+visited.size+' / '+(data?.landmarks.length||0)+' 处传送点</p>'
-  +rows+(history.length?'<p class="audio-source">最近飞行</p>'+history.slice(0,5).map(h=>'<div class="statrow"><span>'+esc(h.route)+' · '+esc(h.score)+' 分</span><b>'+formatTime(h.time)+'</b></div>').join(''):'<p class="fine">完成任一赛道后，成绩会自动保存在当前浏览器。</p>'));
+ panel('records',t('records'),'FLIGHT LOG',
+  '<p class="dialog-msg">'+esc(t('recordsVisited',{done:visited.size,total:data?.landmarks.length||0}))+'</p>'
+  +rows+(history.length?'<p class="audio-source">'+esc(t('recentFlights'))+'</p>'+history.slice(0,5).map(h=>'<div class="statrow"><span>'+esc(t('recentScore',{route:h.route,score:h.score}))+'</span><b>'+formatTime(h.time)+'</b></div>').join(''):'<p class="fine">'+esc(t('recordsEmpty'))+'</p>'));
 }
 function timeControls(){
- return '<label class="setting-row"><span class="time-label">世界时间</span><input type="range" min="0" max="23.75" step=".25" data-setting="time" aria-label="世界时间" value="'+settings.time+'"><output>'+timeText(settings.time)+'</output></label><div class="time-presets">'
-  +[[6,'清晨'],[12,'正午'],[16.5,'午后'],[17.75,'黄昏'],[0,'午夜']].map(([h,n])=>'<button data-hour="'+h+'">'+n+'</button>').join('')+'</div>';
+ return '<label class="setting-row"><span class="time-label">'+esc(t('worldTime'))+'</span><input type="range" min="0" max="23.75" step=".25" data-setting="time" aria-label="'+esc(t('worldTime'))+'" value="'+settings.time+'"><output>'+timeText(settings.time)+'</output></label><div class="time-presets">'
+  +[[6,t('presetDawn')],[12,t('presetNoon')],[16.5,t('presetAfternoon')],[17.75,t('presetDusk')],[0,t('presetMidnight')]].map(([h,n])=>'<button data-hour="'+h+'">'+esc(n)+'</button>').join('')+'</div>';
 }
 function setHour(hour){
  settings.time=Number(hour);save('settings',settings);flight?.renderSettings();
- const t=content.querySelector('[data-setting="time"]');
- if(t){t.value=settings.time;t.nextElementSibling.value=timeText(settings.time)}
+ const t0=content.querySelector('[data-setting="time"]');
+ if(t0){t0.value=settings.time;t0.nextElementSibling.value=timeText(settings.time)}
 }
 function settingsPanel(){
- const sliders=[['music','背景音乐',0,100,1,Math.round(settings.music*100),'%'],['sfx','音效音量',0,100,1,Math.round(settings.sfx*100),'%'],['distance','渲染视距',450,2400,50,settings.distance,' 格'],['sensitivity','转向灵敏度',50,170,5,Math.round(settings.sensitivity*100),'%']];
- panel('settings','游戏设置','SETTINGS',
+ const sliders=[['music',t('setMusic'),0,100,1,Math.round(settings.music*100),'%'],['sfx',t('setSfx'),0,100,1,Math.round(settings.sfx*100),'%'],['distance',t('setDist'),450,2400,50,settings.distance,t('unitBlocks')],['sensitivity',t('setSens'),50,170,5,Math.round(settings.sensitivity*100),'%']];
+ const curLang=getLangPreference();
+ panel('settings',t('settingsTitle'),'SETTINGS',
   timeControls()
-  +sliders.map(([id,n,min,max,step,v,s])=>'<label class="setting-row"><span>'+n+'</span><input type="range" aria-label="'+n+'" data-setting="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output>'+v+s+'</output></label>').join('')
-  +'<label class="setting-row"><span>帧率上限</span><select id="fpsLimit">'+[30,60,120,0].map(n=>'<option value="'+n+'" '+(settings.fpsLimit===n?'selected':'')+'>'+(n?n+' FPS':'无上限')+'</option>').join('')+'</select></label>'
-  +'<label class="setting-row"><span>画面精度</span><select id="quality">'+[['auto','自适应'],['high','高清'],['low','省电']].map(([v,n])=>'<option value="'+v+'" '+(settings.quality===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
-  +'<label class="setting-row"><span>显示性能数据</span><input type="checkbox" id="statsSetting" '+(settings.stats?'checked':'')+'></label>'
-  +'<div class="row-buttons"><button class="secondary" data-action="full">切换全屏</button></div>');
+  +sliders.map(([id,n,min,max,step,v,s])=>'<label class="setting-row"><span>'+esc(n)+'</span><input type="range" aria-label="'+esc(n)+'" data-setting="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output>'+v+esc(s)+'</output></label>').join('')
+  +'<label class="setting-row"><span>'+esc(t('setFps'))+'</span><select id="fpsLimit">'+[30,60,120,0].map(n=>'<option value="'+n+'" '+(settings.fpsLimit===n?'selected':'')+'>'+(n?n+' FPS':esc(t('fpsUnlimited')))+'</option>').join('')+'</select></label>'
+  +'<label class="setting-row"><span>'+esc(t('setQuality'))+'</span><select id="quality">'+[['auto',t('qAuto')],['high',t('qHigh')],['low',t('qLow')]].map(([v,n])=>'<option value="'+v+'" '+(settings.quality===v?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'
+  +'<label class="setting-row"><span>'+esc(t('setLang'))+'</span><select id="langSetting">'+[['auto',t('langAuto')],['zh','中文'],['en','English']].map(([v,n])=>'<option value="'+v+'" '+(curLang===v?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'
+  +'<label class="setting-row"><span>'+esc(t('setStats'))+'</span><input type="checkbox" id="statsSetting" '+(settings.stats?'checked':'')+'></label>'
+  +'<div class="row-buttons"><button class="secondary" data-action="full">'+esc(t('toggleFull'))+'</button></div>');
 }
 function help(){
- const h=[['移动 / 疾跑','W A S D','R'],['转向','鼠标 / 拖动','方向键'],['切换步行和飞行','F','双击空格'],['跳跃或上升 / 潜行或下降','空格','Shift 或 C'],['瞄准门后开关','E','右键'],['世界地图 / 切换观光视角','M','V'],['竞速转向 / 燃放烟花','A D','Shift'],['暂停','Esc']];
- panel('help','操作指南','CONTROLS',
-  h.map(([label,...keys])=>'<div class="help-row"><span>'+label+'</span><div>'+keys.map(k=>'<kbd>'+k+'</kbd>').join(' ')+'</div></div>').join('')
-  +'<p class="fine">点击画面可用鼠标环视。触屏使用左侧摇杆移动，拖动右侧画面转向。竞速模式会自动滑翔，撞击地形后回到上一检查点并罚时 3 秒。</p>');
+ const h=t('helpRows');
+ panel('help',t('helpTitle'),'CONTROLS',
+  h.map(([label,...keys])=>'<div class="help-row"><span>'+esc(label)+'</span><div>'+keys.map(k=>'<kbd>'+esc(k)+'</kbd>').join(' ')+'</div></div>').join('')
+  +'<p class="fine">'+esc(t('helpFine'))+'</p>');
 }
 function mapTargets(place,index){
  if(!place.labelRect)return '<button class="marker" data-place="'+index+'" style="left:'+place.u*100+'%;top:'+place.v*100+'%" aria-label="'+esc(place.name)+'"><span class="place-caption">'+esc(place.name)+'</span></button>';
@@ -174,29 +191,29 @@ async function mapPanel(){
  const d=await getData();
  if(!selected&&d.landmarks.length)selected=d.landmarks[0];
  if(selected&&!d.landmarks.some(p=>p.id===selected.id))selected=d.landmarks[0]||null;
- panel('map','世界俯视地图','WORLD ATLAS',
-  '<div class="map-layout"><div class="atlas-viewport"><div class="map-stage"><img draggable="false" src="'+asset(d.map.image)+'" alt="世界俯视平面图">'+d.landmarks.map(mapTargets).join('')+'</div></div><div class="atlas-side"><label class="map-zoom">缩放 <input id="mapZoom" type="range" min="100" max="500" step="5" value="100"><output>100%</output></label><input class="map-search" id="search" placeholder="搜索传送点名称" aria-label="搜索传送点"><div class="landmark-list"></div><div class="map-details"></div></div></div>',true);
+ panel('map',t('mapTitle'),'WORLD ATLAS',
+  '<div class="map-layout"><div class="atlas-viewport"><div class="map-stage"><img draggable="false" src="'+asset(d.map.image)+'" alt="'+esc(t('mapAlt'))+'">'+d.landmarks.map(mapTargets).join('')+'</div></div><div class="atlas-side"><label class="map-zoom">'+esc(t('mapZoom'))+' <input id="mapZoom" type="range" min="100" max="500" step="5" value="100"><output>100%</output></label><input class="map-search" id="search" placeholder="'+esc(t('mapSearchPh'))+'" aria-label="'+esc(t('mapSearchAria'))+'"><div class="landmark-list"></div><div class="map-details"></div></div></div>',true);
  if(flight?.mode){
   const p=flight.position,el=document.createElement('span');
-  el.className='playerdot';el.title='当前位置';
+  el.className='playerdot';el.title=t('playerPos');
   el.style.left=(p.x-d.map.minX)/(d.map.maxX-d.map.minX)*100+'%';
   el.style.top=(p.z-d.map.minZ)/(d.map.maxZ-d.map.minZ)*100+'%';
   content.querySelector('.map-stage').append(el);
  }
  mapControls=bindMap(content,d.map);drawList();
  if(selected)selectPlace(selected);
- else content.querySelector('.map-details').innerHTML='<p class="fine">此世界未设置传送点，可拖动或缩放查看俯视图。</p>';
+ else content.querySelector('.map-details').innerHTML='<p class="fine">'+esc(t('mapNoPlaces'))+'</p>';
 }
 function drawList(){
- const q=$('search').value.trim(),list=content.querySelector('.landmark-list');
- if(!data.landmarks.length){list.innerHTML='<span class="fine">暂无传送点</span>';return}
- list.innerHTML=data.landmarks.map((p,i)=>(p.name+(p.category||'')).includes(q)?'<button data-place="'+i+'" class="'+(p.id===selected?.id?'selected':'')+'">'+esc(p.name)+'</button>':'').join('')||'<span class="fine">没有找到匹配地点</span>';
+ const q=$('search').value.trim().toLowerCase(),list=content.querySelector('.landmark-list');
+ if(!data.landmarks.length){list.innerHTML='<span class="fine">'+esc(t('mapListEmpty'))+'</span>';return}
+ list.innerHTML=data.landmarks.map((p,i)=>(p.name+(p.category||'')).toLowerCase().includes(q)?'<button data-place="'+i+'" class="'+(p.id===selected?.id?'selected':'')+'">'+esc(p.name)+'</button>':'').join('')||'<span class="fine">'+esc(t('mapNoMatch'))+'</span>';
 }
 function selectPlace(p){
  selected=p;
  content.querySelectorAll('[data-place]').forEach(b=>b.classList.toggle('selected',data.landmarks[+b.dataset.place].id===p.id));
- const options=flight?.mode==='race'?'<button class="secondary widebtn" disabled>竞速中 · 传送关闭</button>':'<button class="primary widebtn" data-action="teleport">传送到这里</button>';
- content.querySelector('.map-details').innerHTML='<h3>'+esc(p.name)+'</h3><small>X '+Math.round(p.x)+'　Y '+Math.round(p.y)+'　Z '+Math.round(p.z)+'</small><p>'+esc(p.description||'暂无地点说明')+'</p>'+options;
+ const options=flight?.mode==='race'?'<button class="secondary widebtn" disabled>'+esc(t('mapRaceLocked'))+'</button>':'<button class="primary widebtn" data-action="teleport">'+esc(t('mapTeleport'))+'</button>';
+ content.querySelector('.map-details').innerHTML='<h3>'+esc(p.name)+'</h3><small>X '+Math.round(p.x)+'　Y '+Math.round(p.y)+'　Z '+Math.round(p.z)+'</small><p>'+esc(p.description||t('mapNoDesc'))+'</p>'+options;
 }
 async function action(a){
  switch(a){
@@ -207,7 +224,7 @@ async function action(a){
  case 'records':if(panelID==='pause')fromPause=true;records();break;
  case 'map':await mapPanel();break;
  case 'teleport':await goToPlace();break;
- case 'time':panel('time','世界时刻','TIME OF DAY',timeControls());break;
+ case 'time':panel('time',t('timeTitle'),'TIME OF DAY',timeControls());break;
  case 'settings':case 'help':if(panelID==='pause')fromPause=true;a==='settings'?settingsPanel():help();break;
  case 'close':close();break;
  case 'pause':pausePanel();break;
@@ -216,14 +233,14 @@ async function action(a){
  case 'interact':flight?.interact();break;
  case 'boost':flight?.boost();break;
  case 'skip':flight?.skip();break;
- case 'mute':settings.muted=!settings.muted;sync();notify(settings.muted?'声音已关闭':'声音已开启');break;
+ case 'mute':settings.muted=!settings.muted;sync();notify(settings.muted?t('soundMuted'):t('soundOn'));break;
  case 'full':if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();break;
  case 'orient':await orientMobile(true);break;
  }
 }
 async function handle(fn){
  if(busy)return;busy=true;
- try{await fn()}catch(e){console.error(e);if(!flight?.mode){showFallback('载入失败，请重试')}notify('未能完成操作 · '+(e.message||'请重试'))}finally{busy=false;$('loader').hidden=true}
+ try{await fn()}catch(e){console.error(e);if(!flight?.mode){showFallback(t('errLoadRetry'))}notify(t('errActionFailed',{msg:e.message||t('errRetryShort')}))}finally{busy=false;$('loader').hidden=true}
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -234,15 +251,16 @@ document.addEventListener('click',e=>{
  if(b.dataset.action)handle(()=>action(b.dataset.action));
 });
 content.addEventListener('input',e=>{
- const t=e.target;if(t.id==='search'){drawList();return}
- const k=t.dataset.setting;if(k==='time'){setHour(t.value);return}
- if(k){settings[k]=k==='distance'?+t.value:+t.value/100;t.nextElementSibling.value=t.value+(k==='distance'?' 格':'%');sync();if(k==='distance')flight?.renderSettings()}
+ const el=e.target;if(el.id==='search'){drawList();return}
+ const k=el.dataset.setting;if(k==='time'){setHour(el.value);return}
+ if(k){settings[k]=k==='distance'?+el.value:+el.value/100;el.nextElementSibling.value=el.value+(k==='distance'?t('unitBlocks'):'%');sync();if(k==='distance')flight?.renderSettings()}
 });
 content.addEventListener('change',e=>{
- const t=e.target;
- if(t.id==='fpsLimit'){settings.fpsLimit=Number(t.value);sync()}
- if(t.id==='statsSetting'){settings.stats=t.checked;sync()}
- if(t.id==='quality'){settings.quality=t.value;sync()}
+ const el=e.target;
+ if(el.id==='fpsLimit'){settings.fpsLimit=Number(el.value);sync()}
+ if(el.id==='statsSetting'){settings.stats=el.checked;sync()}
+ if(el.id==='quality'){settings.quality=el.value;sync()}
+ if(el.id==='langSetting'){settings.lang=el.value;setLangPreference(settings.lang);sync();refreshLanguage()}
 });
 deck.addEventListener('click',e=>{if(e.target===deck)close()});
 const flightKeys=new Set(['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','KeyR','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
@@ -281,6 +299,10 @@ handle(async()=>{
 if(window.parent!==window)window.addEventListener('message',async e=>{
  if(e.source!==parent||e.origin!==location.origin||!flight)return;
  const p=e.data;
+ if(p?.type==='studio-lang'&&(p.lang==='zh'||p.lang==='en')){
+  setLangPreference(p.lang);
+  refreshLanguage();
+ }
  if(p?.type==='studio-points')flight.previewPoints(p.points);
  if(p?.type==='studio-visit'){
   hide();

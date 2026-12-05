@@ -4,6 +4,7 @@ import {loadWorld} from './world-render.js';
 import {createWalker} from './walking-avatar.js';
 import {asset} from './assets.js';
 import {createRace,createSteve,prepareRaceTextures} from './race.js';
+import {t,isEn} from './i18n.js';
 
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -25,7 +26,7 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
    }).catch(()=>{world.setLight(new T.Vector3(-.5,.8,.2),new T.Vector3(.75,.78,.82),new T.Vector3(.52,.46,.35),new T.Vector4(0,0,1,0),0)});
   }
   if(!environmentReady&&!environmentError){
-   environmentReady=true;Promise.resolve(world.startStreaming()).catch(()=>{environmentReady=false;environmentError=true;notify('世界建筑载入失败，请刷新页面重试')});
+   environmentReady=true;Promise.resolve(world.startStreaming()).catch(()=>{environmentReady=false;environmentError=true;notify(t('errStreamFailed'))});
   }
  }
  const pos=new T.Vector3(),prev=new T.Vector3(),dir=new T.Vector3(),side=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3(),projection=new T.Vector3(),desiredCamera=new T.Vector3();
@@ -51,14 +52,14 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
 
  function inputLabels(){
   const raceMode=mode==='race';
-  $('flightMode').textContent=raceMode?'鞘翅竞速 · 第三人称':('自由观光 · '+(walking?'步行':'飞行')+' · '+(cameraMode?'第三人称':'第一人称'));
-  $('flightHint').textContent=raceMode?'A / D 转向　·　空格 / C 升降　·　Shift 烟花':walking?'WASD 行走　·　空格跳跃　·　R 疾跑　·　E 开门　·　F 飞行':'WASD 飞行　·　空格 / Shift 升降　·　R 加速　·　F 步行';
-  const b=document.querySelector('[data-action="locomotion"]');if(b){b.disabled=raceMode;b.setAttribute('aria-pressed',String(walking));b.title=walking?'切换飞行 F':'切换步行 F'}
-  if($('locomotionLabel'))$('locomotionLabel').textContent=walking?'飞行':'步行';
+  $('flightMode').textContent=raceMode?t('modeRace'):t('modeTour',{loc:walking?t('locWalk'):t('locFly'),cam:cameraMode?t('camThird'):t('camFirst')});
+  $('flightHint').textContent=raceMode?t('hintRace'):walking?t('hintWalk'):t('hintFly');
+  const b=document.querySelector('[data-action="locomotion"]');if(b){b.disabled=raceMode;b.setAttribute('aria-pressed',String(walking));b.title=walking?t('switchFlyTitle'):t('switchWalkTitle')}
+  if($('locomotionLabel'))$('locomotionLabel').textContent=walking?t('locFly'):t('locWalk');
   const interact=document.querySelector('[data-action="interact"]');if(interact)interact.disabled=raceMode;
   const boost=document.querySelector('[data-action="boost"]');if(boost)boost.disabled=!raceMode;
-  const pad=$('touchkeys').querySelectorAll('button');pad[0].textContent=walking?'跳':'升';pad[1].textContent=walking?'蹲':'降';
-  pad[2].dataset.key=raceMode?'ShiftLeft':'KeyR';pad[2].textContent=raceMode?'烟花':'速';
+  const pad=$('touchkeys').querySelectorAll('button');pad[0].textContent=walking?t('touchJump'):t('touchUp');pad[1].textContent=walking?t('touchCrouch'):t('touchDown');
+  pad[2].dataset.key=raceMode?'ShiftLeft':'KeyR';pad[2].textContent=raceMode?t('touchBoost'):t('touchFast');
  }
  let idleTimer=0,previousYaw=NaN,previousPitch=NaN,lastRevision=-1,lastCameraMode=-1,previousTime=-1;
  let currentRatio=1,lastW=0,lastH=0,lastRange=0,monitorTime=0,monitorFrames=0,adaptive=1;
@@ -88,9 +89,9 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   if(daylight)daylight.sky.position.copy(cam.position);cam.updateMatrixWorld();
  }
  function begin(m){stop();walking=false;crouching=false;grounded=false;vy=0;eyeHeight=1.62;lastSpace=-1000;environmentError=false;mode=m;running=true;paused=false;last=performance.now();lastArea='';uiTime=0;elapsed=0;danger=false;lastBoundarySound=-100;
-  $('flightMode').textContent=m==='race'?'鞘翅竞速 · 第三人称':'自由观光 · 第一人称';
+  $('flightMode').textContent=m==='race'?t('modeRace'):t('modeTour',{loc:t('locFly'),cam:t('camFirst')});
   editorObjects.visible=m!=='race';
-  $('raceHud').hidden=m!=='race';$('waypoint').hidden=m!=='race';$('flightHint').textContent=m==='race'?'A / D 转向　·　空格 / C 升降　·　Shift 使用烟花':'WASD 移动　·　拖动转向　·　空格 / C 升降';
+  $('raceHud').hidden=m!=='race';$('waypoint').hidden=m!=='race';$('flightHint').textContent=m==='race'?t('hintRace'):t('hintFly');
   document.querySelector('[data-action="camera"]').disabled=m==='race';$('cross').hidden=m==='race';$('game').hidden=false;inputLabels();
  }
  async function startTour(point){
@@ -108,7 +109,7 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   if(lookAt&&Math.hypot(lookAt.x-p.x,lookAt.y-p.y,lookAt.z-p.z)>1){
    orient(focus.set(lookAt.x+.5,lookAt.y,lookAt.z+.5).sub(pos).normalize());
   }else{pitch=-.22}
-  inputLabels();lastArea=p.id||'';if(p.id)onArea(p);region(p.name||'预览位置');
+  inputLabels();lastArea=p.id||'';if(p.id)onArea(p);region(p.name||t('previewSpot'));
   $('skip').hidden=true;$('mist').style.opacity='0';setCamera();config();drawUI();previousYaw=NaN;wake();
  }
  async function startRace(id){await prepareRaceTextures(T);begin('race');intro=-1;routeID=id;miniRoute=race.routes.find(r=>r.id===id);
@@ -136,9 +137,9 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   const off=behind||Math.abs(p.x)>.78||Math.abs(p.y)>.65;
   target.style.left=clamp(behind?(local.x<0?8:92):(p.x*.5+.5)*100,12,88)+'%';
   target.style.top=clamp(behind?50:(.5-p.y*.5)*100-5,27,74)+'%';
-  const direction=behind?(local.x<0?'↶ 左后方':'右后方 ↷'):off?['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(-p.y,p.x)*4/Math.PI)+8)%8]:'◇';
-  const dy=rs.target.y-pos.y,height=Math.abs(dy)>12?'　'+(dy>0?'↑':'↓')+Math.round(Math.abs(dy))+' 格':'';
-  target.textContent=direction+' '+(rs.isFinish?'终点 · ':'')+rs.name+'  '+Math.round(rs.distance)+' m'+height}
+  const direction=behind?(local.x<0?t('behindLeft'):t('behindRight')):off?['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(-p.y,p.x)*4/Math.PI)+8)%8]:'◇';
+  const dy=rs.target.y-pos.y,height=Math.abs(dy)>12?'　'+(dy>0?'↑':'↓')+Math.round(Math.abs(dy))+t('unitBlocks'):'';
+  target.textContent=direction+' '+(rs.isFinish?t('finishPrefix'):'')+rs.name+'  '+Math.round(rs.distance)+' m'+height}
  }
  function move(dt,clockDt=dt){
   const isRace=mode==='race',axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
@@ -175,7 +176,10 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   const near=wall<30;$('danger').style.opacity=near?String(clamp(1-wall/40,.3,1)):'0';$('boundary').style.display=near?'block':'none';if(near&&!danger&&elapsed-lastBoundarySound>7){sound('boundary');lastBoundarySound=elapsed}danger=near;
   if(isRace){rs=race.update(clockDt,pos,{boost:forcedBoost||keys.has('ShiftLeft')||keys.has('ShiftRight')});forcedBoost=false;if(rs.respawnDirection)orient(rs.respawnDirection);if(rs.finished){pause(true);onFinish(rs,routeID)}}
  }
- function stamp(){return (renderer.info.render.triangles/10000).toFixed(1)+' 万三角形　'+renderer.info.render.calls+' 次绘制'}
+ function stamp(){
+  const tri=isEn()?(renderer.info.render.triangles/1000).toFixed(1):(renderer.info.render.triangles/10000).toFixed(1);
+  return t('perfStamp',{tri,calls:renderer.info.render.calls});
+ }
  function renderSettings(){
   const changed=daylight?.set(settings.time,elapsed);document.getElementById('timeValue').textContent=timeText(settings.time);
   if(submerged){scene.fog.color.setHex(0x1f4f7c);scene.fog.near=3;scene.fog.far=44}
@@ -207,7 +211,7 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
     doorOutline.position.set((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2);
     doorOutline.scale.set(b[3]-b[0]+.012,b[4]-b[1]+.012,b[5]-b[2]+.012);
     doorOutline.visible=true;
-    if($('doorHint')){$('doorHint').hidden=false;$('doorHint').textContent=target.open?'按 E / 右键 关门':'按 E / 右键 开门'}
+    if($('doorHint')){$('doorHint').hidden=false;$('doorHint').textContent=target.open?t('doorClose'):t('doorOpen')}
    }else{
     doorOutline.visible=false;
     if($('doorHint'))$('doorHint').hidden=true;
@@ -227,7 +231,7 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   const idle=mode==='tour'&&intro<0&&(!walking||grounded)&&!keys.size&&!stickX&&!stickY;
   const changedView=previousYaw!==yaw||previousPitch!==pitch||lastCameraMode!==cameraMode||previousTime!==settings.time;
   if(!idle&&raw<.45){monitorTime+=raw;monitorFrames++;if(monitorTime>1.5){
-   const fps=monitorFrames/monitorTime;$('perfHud').textContent=Math.round(fps)+' FPS　平均帧间隔 '+(1000/fps).toFixed(1)+' ms　'+stamp();
+   const fps=monitorFrames/monitorTime;$('perfHud').textContent=t('perfActive',{fps:Math.round(fps),ms:(1000/fps).toFixed(1),stamp:stamp()});
    const target=settings.fpsLimit||60;
    spareMs=fps>=target*.92?clamp(1000/target-frameCPU-3,0,8):0;
    if(fps<target*.72)adaptive=Math.max(.5,adaptive-.10);else if(fps>target*.92)adaptive=Math.min(1,adaptive+.025);monitorFrames=monitorTime=0}}
@@ -241,7 +245,7 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   if(!idle||changedView||changedDay||detailChanged||resized||lastRevision!==world.revision){renderer.render(scene,cam);lastRevision=world.revision}
   previousYaw=yaw;previousPitch=pitch;lastCameraMode=cameraMode;previousTime=settings.time;
   if(elapsed>uiTime){if(intro<0)checkRegion();drawUI();uiTime=elapsed+(idle?.5:.12)}
-  if(idle)$('perfHud').textContent='静止 · 按需绘制　'+stamp();
+  if(idle)$('perfHud').textContent=t('perfIdle',{stamp:stamp()});
   frameCPU=.92*frameCPU+.08*(performance.now()-cpuStart);
   if(paused)return;
   if(idle&&!world.transitioning)idleTimer=setTimeout(()=>{idleTimer=0;frame=requestAnimationFrame(tick)},155);
@@ -255,13 +259,13 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
  function changeLocomotion(){if(mode!=='tour'||intro>=0)return;
   walking=!walking;vy=0;grounded=false;jumpHeld=keys.has('Space');previousYaw=NaN;
   if(!walking){pos.y+=1.62-eyeHeight;eyeHeight=1.62;crouching=false}
-  world.prepareBody(pos.x,pos.z).catch(()=>notify('脚下区块尚未就绪'));inputLabels();wake();
-  notify(walking?'已切换步行 · 空格跳跃，E 开门':'已切换自由飞行');
+  world.prepareBody(pos.x,pos.z).catch(()=>notify(t('errChunkNotReady')));inputLabels();wake();
+  notify(walking?t('switchedWalk'):t('switchedFly'));
  }
  function interact(){if(mode!=='tour'||intro>=0)return;feet.copy(pos);feet.y-=eyeHeight;
   const changed=world.toggleDoor(pos,vector(),5,feet);
   if(changed){sound(changed==='closed'?'close1':'open1');previousYaw=NaN;wake()}
-  else notify('靠近门，将准星对准门扇后使用');
+  else notify(t('errAimDoor'));
  }
  function look(dx,dy){if(paused||intro>=0)return;const k=.0024*settings.sensitivity;wake();yaw-=dx*k;pitch=clamp(pitch-dy*k,-1.32,1.32)}
  canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(!paused)interact()});
@@ -291,7 +295,7 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);wake()};
   b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;
  });
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();onError('图形设备暂时不可用，请刷新后重新进入。')});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();onError(t('errWebGL'))});
 
  // Live 3D studio markers (beacons for landmarks, rings for checkpoints/finish, spheres for gunpowder)
  const editorObjects=new T.Group();scene.add(editorObjects);
@@ -323,5 +327,5 @@ export async function buildFlight({data,settings,progress,notify,sound,onFinish,
   }
   previousYaw=NaN;wake();
  }
- return {world,race,previewPoints,renderSettings,startTour,changeLocomotion,interact,boost:()=>{if(mode==='race')forcedBoost=true},startRace,teleport,pause,stop,changeCamera,skip:()=>{if(intro>=0)endIntro()},get intro(){return intro>=0},get mode(){return mode},get position(){return pos},get route(){return routeID},get state(){return rs},key:(code,down)=>{if(!paused){if(code==='Space'&&down&&!keys.has(code)&&mode==='tour'&&intro<0){const now=performance.now();if(now-lastSpace<280){changeLocomotion();lastSpace=-1000}else lastSpace=now}down?keys.add(code):keys.delete(code);wake()}}};
+ return {world,race,previewPoints,refreshLabels:()=>{inputLabels();drawUI()},renderSettings,startTour,changeLocomotion,interact,boost:()=>{if(mode==='race')forcedBoost=true},startRace,teleport,pause,stop,changeCamera,skip:()=>{if(intro>=0)endIntro()},get intro(){return intro>=0},get mode(){return mode},get position(){return pos},get route(){return routeID},get state(){return rs},key:(code,down)=>{if(!paused){if(code==='Space'&&down&&!keys.has(code)&&mode==='tour'&&intro<0){const now=performance.now();if(now-lastSpace<280){changeLocomotion();lastSpace=-1000}else lastSpace=now}down?keys.add(code):keys.delete(code);wake()}}};
 }
